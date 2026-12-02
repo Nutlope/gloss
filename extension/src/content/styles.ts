@@ -227,7 +227,6 @@ kbd { font: inherit; font-size: 11.5px; padding: 1px 6px; border-radius: 6px; ba
 @keyframes lens-in { from { opacity: 0; transform: translateY(4px) scale(0.94); } }
 .lens button { height: 30px; padding: 0 10px; border-radius: 8px; display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 500; white-space: nowrap; transition: background-color 0.12s; }
 .lens button:hover { background: var(--lens-hover); }
-.lens .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--pen); }
 .lens .sep { width: 1px; height: 16px; background: color-mix(in oklab, var(--lens-fg) 18%, transparent); margin: 0 2px; }
 
 /* ---------------- an answer ---------------- */

@@ -387,7 +387,7 @@ export class Ui {
     const lens = h(
       "div",
       { class: "lens", role: "toolbar", "aria-label": "Gloss" },
-      h("button", { type: "button", onclick: on.explain }, h("span", { class: "dot" }), "Explain"),
+      h("button", { type: "button", onclick: on.explain }, "Explain"),
       h("button", { type: "button", onclick: on.simplify }, "In plain words"),
       h("span", { class: "sep" }),
       h("button", { type: "button", onclick: on.ask }, "Ask")

@@ -613,12 +613,6 @@ function ReaderInner({ article }: { article: Article }) {
 
             <div className="min-w-0">
               <header className="mb-14">
-                {kicker && (
-                  <p className="focus-hide rise mb-6 flex items-center gap-2 text-[13px] font-medium text-ink-3">
-                    <span aria-hidden className="size-1.5 rounded-full bg-[var(--rubric)]" />
-                    <span className="truncate">{kicker}</span>
-                  </p>
-                )}
                 <h1 className={`rise font-serif font-[380] tracking-[-0.022em] text-ink text-balance [font-variation-settings:'opsz'_72] ${titleClass(article.title)}`} style={{ animationDelay: "40ms" }}>
                   {article.title}
                 </h1>
@@ -633,6 +627,7 @@ function ReaderInner({ article }: { article: Article }) {
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[14.5px] leading-snug text-ink">
                       {article.author ? <span className="font-medium">{article.author}</span> : <span className="font-medium">{kicker ?? "Untitled source"}</span>}
+                      {article.author && kicker && <span className="text-ink-3">{`  \u00b7  ${kicker}`}</span>}
                       {article.published && <span className="text-ink-3">{`  \u00b7  ${article.published}`}</span>}
                     </p>
                     <p className="mt-1 text-[13px] leading-snug text-ink-3">

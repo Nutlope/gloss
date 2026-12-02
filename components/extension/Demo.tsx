@@ -158,9 +158,6 @@ export function Demo() {
             </button>
           ))}
         </div>
-        <p className="ext-page-kicker" aria-hidden>
-          Engineering
-        </p>
         <div ref={heads} className={`ext-demo-host ${level !== "original" ? "is-simple" : ""}`}>
           <h3 data-live className="ext-demo-h">
             {DEMO.heading[level]}

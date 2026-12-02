@@ -60,15 +60,11 @@ export function ExtensionPage() {
       <TopBar dock={false} />
       <main className="ext-main">
         <section className="ext-copyside">
-          <p className="ext-kicker">
-            <span className="ext-dot" aria-hidden />
-            {ready ? "Gloss is installed" : "Gloss for Chrome"}
-          </p>
-          <h1 className="ext-title">{ready ? "Open an article and press the shortcut" : "Explain any article right on the page"}</h1>
+          <h1 className="ext-title">{ready ? "Gloss is installed and ready" : "Explain any article right on the page"}</h1>
           <p className="ext-lede">
             {ready ? (
               <>
-                Press <Keys keys={keys} /> to read it in plain English, again for like you&apos;re five, and once more for the original.
+                Open any article and press <Keys keys={keys} /> to read it in plain English. Press it again for like you&apos;re five, and once more for the original.
               </>
             ) : (
               <>

@@ -2157,17 +2157,6 @@ a.desk-tile:focus-visible {
   animation: rise 0.5s var(--ease-out) both;
 }
 
-.prose-read .code-plain::before {
-  content: "";
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  margin: 0 0.55em 0.14em 0;
-  border-radius: 99px;
-  background: var(--rubric);
-  vertical-align: middle;
-}
-
 /* A hard word: a dotted underline in the pen's colour. Hover it and its card opens. */
 .m-term {
   text-decoration-line: underline;
@@ -2793,25 +2782,7 @@ a.desk-tile:focus-visible {
   }
 }
 
-.ext-kicker {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13.5px;
-  font-weight: 500;
-  color: var(--ink-3);
-  animation: rise 0.6s var(--ease-out) both;
-}
-
-.ext-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 99px;
-  background: var(--rubric);
-}
-
 .ext-title {
-  margin-top: 18px;
   font-family: var(--font-serif);
   font-size: clamp(2.5rem, min(4.6vw, 7.6vh), 4.1rem);
   font-weight: 360;
@@ -3028,12 +2999,6 @@ a.desk-tile:focus-visible {
   width: max-content;
   margin: 0 0 clamp(18px, 3vh, 28px) auto;
   box-shadow: 0 6px 20px -12px rgb(0 0 0 / 0.35);
-}
-
-.ext-page-kicker {
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--rubric-text);
 }
 
 .ext-demo-host {
