@@ -50,11 +50,17 @@ export function Landing({ signedIn: signedInAtLoad = false }: { signedIn?: boole
     applySettings(useStore.getState().settings);
   }, [hydrate]);
 
+  // A link handed in by the extension can ask for the text explained simply (?simple=plain|five).
+  const handedLevel = useRef<string | null>(null);
+
   // Leave with a soft fade, so the page turns rather than cuts.
   const go = useCallback(
     (id: string, hl?: string) => {
       setLeaving(true);
-      setTimeout(() => router.push(`/read/${id}${hl ? `?hl=${hl}` : ""}`), 240);
+      const q = new URLSearchParams();
+      if (hl) q.set("hl", hl);
+      if (handedLevel.current) q.set("simple", handedLevel.current);
+      setTimeout(() => router.push(`/read/${id}${q.size ? `?${q}` : ""}`), 240);
     },
     [router]
   );
@@ -109,6 +115,8 @@ export function Landing({ signedIn: signedInAtLoad = false }: { signedIn?: boole
     const later = q.has("save");
     const raw = (q.get("save") ?? q.get("url") ?? "").trim();
     if (!raw) return;
+    const level = q.get("simple");
+    if (level === "plain" || level === "five") handedLevel.current = level;
     // Off the address bar, so a reload or a shared screenshot does not import it again.
     window.history.replaceState(null, "", "/");
     if (!looksLikeUrl(raw)) return setError("That does not look like a link.");

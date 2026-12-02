@@ -7,6 +7,7 @@ import { openKeyMenu, startGloss } from "@/lib/ask";
 import { LEVELS, levelLabel, type Level, type Term } from "@/lib/simple";
 import { flipLevel, retryLevel, retryPrimer, setLevel, setWords, useSimple, useSimpleEntry } from "@/lib/simplify";
 import { barBtn } from "@/components/ui/Popover";
+import { useExtensionInstalled } from "@/lib/extension";
 import { useReader } from "./context";
 
 /* ---------------- the top bar's switch ---------------- */
@@ -145,6 +146,7 @@ export function PrimerCard({ variant, onTerm }: { variant: "margin" | "inline"; 
       )}
 
       {e.error && e.level !== "original" && <Trouble text={e.error.text} needKey={e.error.needKey} onRetry={() => retryLevel(ix, focus)} />}
+      {p?.status === "ready" && <ExtensionLine />}
     </section>
   );
 }
@@ -260,11 +262,13 @@ export function LevelChip() {
   );
 }
 
-/** The extension, offered once the reader has seen what simple mode does. */
+/** The extension, offered once the reader has seen what simple mode does, unless they have it. */
 export function ExtensionLine() {
+  const installed = useExtensionInstalled();
+  if (installed) return null;
   return (
     <a href="/extension" className="mt-4 inline-flex items-center gap-1 text-[12.5px] text-ink-3 transition-colors hover:text-ink">
-      Do this on any website with the extension <ArrowUpRight size={13} />
+      Do this on any website with the Chrome extension <ArrowUpRight size={13} />
     </a>
   );
 }

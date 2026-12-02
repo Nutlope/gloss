@@ -88,7 +88,7 @@ export function GitHubStars() {
       href={BRAND.repoUrl}
       target="_blank"
       rel="noopener noreferrer"
-      className="group mr-1 inline-flex h-9 items-center gap-2 rounded-full pl-3 pr-1.5 text-[14px] font-medium text-ink-2 transition-colors hover:bg-sunk hover:text-ink max-sm:pl-2.5"
+      className="group mr-1 inline-flex h-9 items-center gap-2 rounded-full pl-3 pr-1.5 text-[14px] font-medium text-ink-2 transition-colors hover:bg-sunk hover:text-ink max-sm:mr-0 max-sm:gap-1.5 max-sm:pl-2 max-sm:pr-1 max-[440px]:w-9 max-[440px]:justify-center max-[440px]:px-0 max-[350px]:hidden"
       aria-label={stars ? `Gloss on GitHub, ${stars.n} stars` : "Gloss on GitHub"}
       data-tip="Gloss is open source"
       data-tip-hint="Star it on GitHub"
@@ -97,7 +97,7 @@ export function GitHubStars() {
       <span className="max-sm:hidden">Star</span>
       {stars !== null && (
         <span
-          className={`inline-flex h-6 min-w-[2.6rem] items-center justify-center rounded-full bg-sunk px-2 text-[12.5px] tabular-nums text-ink-2 transition-[background-color,opacity] duration-300 group-hover:bg-raised group-hover:text-ink ${label ? "opacity-100" : "opacity-0"}`}
+          className={`inline-flex h-6 min-w-[2.6rem] items-center justify-center rounded-full bg-sunk px-2 max-sm:min-w-[2.2rem] max-sm:px-1.5 max-[440px]:hidden text-[12.5px] tabular-nums text-ink-2 transition-[background-color,opacity] duration-300 group-hover:bg-raised group-hover:text-ink ${label ? "opacity-100" : "opacity-0"}`}
         >
           {stars && label && <Rolling text={label} roll={stars.roll} />}
         </span>

@@ -8,6 +8,7 @@ import { tidyTitle } from "@/lib/article";
 import { SAMPLES } from "@/lib/samples";
 import { useStore } from "@/lib/store";
 import { todaysReview } from "@/lib/review";
+import { useExtensionInstalled } from "@/lib/extension";
 import { DailyHighlight } from "./DailyHighlight";
 import { Desk, DeskLink } from "./Desk";
 
@@ -30,6 +31,12 @@ function SignInLine({ children }: { children: string }) {
       </SignInButton>
     </>
   );
+}
+
+/** The extension, beside how Gloss works, for anyone who doesn't have it yet. */
+function ExtensionLink() {
+  const installed = useExtensionInstalled();
+  return installed ? null : <DeskLink href="/extension">Use it on any website</DeskLink>;
 }
 
 /**
@@ -66,7 +73,7 @@ export function HomeBelow({ signedIn }: { signedIn: boolean }) {
   // Before any highlights: Hassan's three steps, for first-timers and anyone signed out.
   if (!all.length)
     return (
-      <Desk label="How it works" foot={foot}>
+      <Desk label="How it works" aside={<ExtensionLink />} foot={foot}>
         <ol className="desk-tiles">
           {STEPS.map((s, i) => (
             <li key={s.title} className="desk-tile is-step" style={{ ["--i" as string]: i }}>
