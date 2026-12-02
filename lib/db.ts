@@ -2,6 +2,7 @@
  * Postgres on Neon, over its HTTP driver: one round trip per query, no pool
  * to manage in serverless functions. Server-side only.
  */
+import "server-only";
 
 import { neon, type NeonQueryFunction } from "@neondatabase/serverless";
 

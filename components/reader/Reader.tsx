@@ -6,7 +6,7 @@ import { ArrowUpRight, X } from "lucide-react";
 import { blockEl, selectBlock, spanIn } from "@/lib/anchor";
 import { displayArticle, inlineMd, isHeading, readingMinutes, titleClass, type Article, type Run } from "@/lib/article";
 import { ARTICLE_QUESTIONS } from "@/lib/actions";
-import { SAMPLE_QUESTIONS } from "@/lib/samples";
+import { SAMPLE_QUESTIONS } from "@/lib/sample-meta";
 import { fetchBrief } from "@/lib/ask";
 import { BRAND } from "@/lib/brand";
 import { indexArticle } from "@/lib/doc";
@@ -613,21 +613,21 @@ function ReaderInner({ article }: { article: Article }) {
 
             <div className="min-w-0">
               <header className="mb-14">
-                <h1 className={`rise font-serif font-[380] tracking-[-0.022em] text-ink text-balance [font-variation-settings:'opsz'_72] ${titleClass(article.title)}`} style={{ animationDelay: "40ms" }}>
+                <h1 className={`font-serif font-[380] tracking-[-0.022em] text-ink text-balance [font-variation-settings:'opsz'_72] ${titleClass(article.title)}`}>
                   {article.title}
                 </h1>
                 {article.dek && (
-                  <p className="focus-hide rise mt-5 max-w-[38rem] text-[clamp(1.05rem,1.7vw,1.19rem)] leading-[1.55] text-ink-2 text-pretty" style={{ animationDelay: "90ms" }}>
+                  <p className="focus-hide mt-5 max-w-[38rem] text-[clamp(1.05rem,1.7vw,1.19rem)] leading-[1.55] text-ink-2 text-pretty">
                     {article.dek}
                   </p>
                 )}
 
                 {/* Byline: who and when on one line, how long underneath, the original on the right. */}
-                <div className="focus-hide rise mt-8 flex items-center gap-4 border-t border-rule pt-5" style={{ animationDelay: "140ms" }}>
+                <div className="focus-hide mt-8 flex items-center gap-4 border-t border-rule pt-5">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[14.5px] leading-snug text-ink">
                       {article.author ? <span className="font-medium">{article.author}</span> : <span className="font-medium">{kicker ?? "Untitled source"}</span>}
-                      {article.author && kicker && <span className="text-ink-3">{`  \u00b7  ${kicker}`}</span>}
+                      {article.author && kicker && !article.author.includes(kicker) && <span className="text-ink-3">{`  \u00b7  ${kicker}`}</span>}
                       {article.published && <span className="text-ink-3">{`  \u00b7  ${article.published}`}</span>}
                     </p>
                     <p className="mt-1 text-[13px] leading-snug text-ink-3">
@@ -651,7 +651,7 @@ function ReaderInner({ article }: { article: Article }) {
                     <PrimerCard variant="inline" onTerm={jumpToTerm} />
                   </div>
                 )}
-                <div className="focus-hide rise" style={{ animationDelay: "200ms" }}>
+                <div className="focus-hide">
                   <Brief />
                 </div>
               </header>

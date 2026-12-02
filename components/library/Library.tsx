@@ -5,12 +5,11 @@ import { useRouter } from "next/navigation";
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState, ViewTransition } from "react";
 import { ChevronLeft, ChevronRight, LayoutGrid, Library as LibraryIcon, Search, X } from "lucide-react";
 import { TopBar } from "@/components/ui/TopBar";
-import { readingMinutes, tidyTitle, wordCount } from "@/lib/article";
+import { readingMinutes, tidyTitle } from "@/lib/article";
 import { forgetCover, paintAll } from "@/lib/covers";
-import { SAMPLE_SHELF } from "@/lib/classics";
 import { SORTS, sortBooks, TAGS, TOPIC, TOPICS, topicOf, type Book, type Sort, type TagKey, type Topic, type TopicKey } from "@/lib/library";
 import { hideSample, useLibraryPrefs } from "@/lib/library-prefs";
-import { SAMPLES } from "@/lib/samples";
+import { SAMPLE_META } from "@/lib/sample-meta";
 import { applySettings } from "@/lib/settings";
 import { backfill } from "@/lib/shelving";
 import { useStore } from "@/lib/store";
@@ -157,20 +156,21 @@ export function Library() {
       agent: x.addedBy === "agent",
       sample: false,
     }));
-    const samples: Book[] = SAMPLES.filter((a) => !prefs.hiddenSamples.includes(a.id) && (own.length < SAMPLES_UNTIL || read(a.id) > 0)).map((a) => ({
+    // The featured samples while the shelves are still bare, and any sample someone has started.
+    const samples: Book[] = SAMPLE_META.filter((a) => !prefs.hiddenSamples.includes(a.id) && ((a.featured && own.length < SAMPLES_UNTIL) || read(a.id) > 0)).map((a) => ({
       id: a.id,
       title: a.title,
-      author: a.author ?? "",
+      author: a.author,
       year: Number(a.published?.match(/\d{4}/)?.[0]) || undefined,
-      topic: SAMPLE_SHELF[a.id]?.topic ?? "unsorted",
-      minutes: readingMinutes(wordCount(a)),
+      topic: a.topic,
+      minutes: readingMinutes(a.words),
       dek: a.dek,
       tags: [],
       favorite: false,
       pct: read(a.id),
       highlights: marks(a.id),
       added: 0,
-      cover: SAMPLE_SHELF[a.id]?.cover,
+      cover: a.cover,
       agent: false,
       sample: true,
     }));

@@ -9,6 +9,7 @@
  * Signed-out readers are counted by a hash of their address. Without a
  * database (local dev), it falls back to a per-instance tally.
  */
+import "server-only";
 
 import { createHash } from "node:crypto";
 import { auth } from "@clerk/nextjs/server";

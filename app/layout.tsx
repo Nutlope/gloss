@@ -8,12 +8,25 @@ import { ClerkProvider } from "@clerk/nextjs";
 import { SyncAgent } from "@/components/account/SyncAgent";
 import { OG_IMAGE, SITE_URL } from "@/lib/brand";
 
+// Only the latin files are preloaded; next/font still declares the latin-ext
+// faces, so accented names load on demand when a page needs them.
 const serif = Newsreader({
-  subsets: ["latin", "latin-ext"],
+  subsets: ["latin"],
   axes: ["opsz"],
-  style: ["normal", "italic"],
+  style: ["normal"],
   variable: "--nf-serif",
   display: "swap",
+});
+
+// The italic joins the same family but is not preloaded: the home page never
+// sets it, and a text that does fetches it as it paints.
+const serifItalic = Newsreader({
+  subsets: ["latin"],
+  axes: ["opsz"],
+  style: ["italic"],
+  variable: "--nf-serif-italic",
+  display: "swap",
+  preload: false,
 });
 
 const sans = Schibsted_Grotesk({
@@ -77,7 +90,7 @@ const CLERK_APPEARANCE = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${serif.variable} ${sans.variable} ${book.variable} ${legible.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${serif.variable} ${serifItalic.variable} ${sans.variable} ${book.variable} ${legible.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
       </head>

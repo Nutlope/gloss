@@ -8,6 +8,7 @@
  * 4. enable_thinking:false keeps reasoners from spending the budget thinking.
  *    Verified per model on 2026-10-08 with the full sample article (11k tokens).
  */
+import "server-only";
 
 export const TOGETHER_URL = "https://api.together.xyz/v1/chat/completions";
 export const APP_UA = "Gloss/0.1";

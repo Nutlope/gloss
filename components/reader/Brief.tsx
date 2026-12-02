@@ -87,7 +87,7 @@ export function Brief() {
         <ChevronDown size={16} className={`ml-auto text-ink-3 transition-transform duration-300 ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
-        <div className="rise border-t border-rule pb-5 pt-4" style={{ animationDuration: "0.45s" }}>
+        <div className="rise border-t border-rule pb-5 pt-4">
           <div className="gloss-body !text-[16px] !leading-[1.6] text-pretty">
             <Answer text={data.gist} />
           </div>
@@ -97,7 +97,7 @@ export function Brief() {
               <h3 className="mb-2.5 mt-6 text-[12.5px] font-medium text-ink-3">Key claims</h3>
               <ol className="space-y-2.5">
                 {data.claims.map((c, i) => (
-                  <li key={i} className="rise grid grid-cols-[1.4rem_minmax(0,1fr)] text-[14.5px] leading-[1.5] text-ink" style={{ animationDuration: "0.5s", animationDelay: `${120 + i * 60}ms` }}>
+                  <li key={i} className="rise grid grid-cols-[1.4rem_minmax(0,1fr)] text-[14.5px] leading-[1.5] text-ink" style={{ animationDelay: `${60 + i * 40}ms` }}>
                     <span className="font-serif text-[14px] leading-[1.55] tabular-nums text-ink-4">{i + 1}</span>
                     <span className="gloss-body !text-[14.5px]">
                       <Answer text={c.cite ? `${c.text} [¶${c.cite}]` : c.text} />
@@ -113,7 +113,7 @@ export function Brief() {
               <h3 className="mb-2.5 mt-6 text-[12.5px] font-medium text-ink-3">Keep in mind</h3>
               <ul className="space-y-2.5">
                 {caveats.map((c, i) => (
-                  <li key={i} className="rise grid grid-cols-[1.4rem_minmax(0,1fr)] text-[14.5px] leading-[1.5] text-ink-2" style={{ animationDuration: "0.5s", animationDelay: `${200 + i * 60}ms` }}>
+                  <li key={i} className="rise grid grid-cols-[1.4rem_minmax(0,1fr)] text-[14.5px] leading-[1.5] text-ink-2" style={{ animationDelay: `${100 + i * 40}ms` }}>
                     <span aria-hidden className="mt-[0.6em] size-[5px] rounded-full bg-rubric/70" />
                     <span className="gloss-body !text-[14.5px]">
                       <Answer text={c.cite ? `${c.text} [¶${c.cite}]` : c.text} />
@@ -132,7 +132,7 @@ export function Brief() {
                   const next = data.sections[i + 1]?.start;
                   const end = next ? next - 1 : ix.byNumber.size;
                   return (
-                    <li key={i} className="rise" style={{ animationDuration: "0.45s", animationDelay: `${260 + i * 40}ms` }}>
+                    <li key={i} className="rise" style={{ animationDelay: `${140 + i * 30}ms` }}>
                       <button
                         type="button"
                         onClick={() => jumpTo(s.start)}

@@ -5,8 +5,7 @@ import { useMemo } from "react";
 import { ArrowRight, Check } from "lucide-react";
 import { tidyTitle } from "@/lib/article";
 import { useLibraryPrefs } from "@/lib/library-prefs";
-import { SAMPLE_SHELF } from "@/lib/classics";
-import { SAMPLES } from "@/lib/samples";
+import { FEATURED_SAMPLES, SAMPLE_META } from "@/lib/sample-meta";
 import { useStore } from "@/lib/store";
 
 export type Saved = { id: string; title: string };
@@ -23,10 +22,30 @@ function Ring({ pct }: { pct: number }) {
   );
 }
 
+/** The bundled samples, one click from reading. */
+function Samples({ hidden, guess }: { hidden: string[]; guess?: boolean }) {
+  const samples = FEATURED_SAMPLES.filter((a) => !hidden.includes(a.id));
+  if (!samples.length) return <div className="lib-line" aria-hidden />;
+  return (
+    <p className={guess ? "lib-line is-guess" : "lib-line"}>
+      <span>No link handy? Try</span>
+      {samples.map((a) => (
+        <Link key={a.id} href={`/read/${a.id}`} className="lib-sample" data-tip={a.title} data-tip-hint={`${Math.max(1, Math.round(a.words / 230))} min read, with pictures`}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={a.thumb} alt="" width={18} height={18} draggable={false} />
+          {a.chip}
+        </Link>
+      ))}
+    </p>
+  );
+}
+
 /**
  * One quiet line under the link bar: what you just saved, what you were in the
  * middle of and the way to the library, or, with nothing of your own yet, the
- * bundled samples. Its room is always kept, so the headline above never moves.
+ * bundled samples. The server draws the samples, so a first visit arrives
+ * whole; a returning reader's browser keeps that room unseen until the shelf
+ * is read. Its height is kept, so the headline above never moves.
  */
 export function LibraryLine({ saved }: { saved: Saved | null }) {
   const hydrated = useStore((s) => s.hydrated);
@@ -35,7 +54,7 @@ export function LibraryLine({ saved }: { saved: Saved | null }) {
   const { hiddenSamples } = useLibraryPrefs();
 
   const reading = useMemo(() => {
-    const samples = SAMPLES.filter((a) => !hiddenSamples.includes(a.id));
+    const samples = SAMPLE_META.filter((a) => !hiddenSamples.includes(a.id));
     const titles = new Map<string, string>([...samples.map((a) => [a.id, a.title] as const), ...library.map((x) => [x.id, x.title] as const)]);
     const cur = Object.entries(progress)
       .filter(([id, p]) => titles.has(id) && p.pct > 0 && p.pct < 1)
@@ -43,7 +62,7 @@ export function LibraryLine({ saved }: { saved: Saved | null }) {
     return cur ? { id: cur[0], title: tidyTitle(titles.get(cur[0])!), pct: cur[1].pct } : null;
   }, [library, progress, hiddenSamples]);
 
-  if (!hydrated) return <div className="lib-line" aria-hidden />;
+  if (!hydrated) return <Samples hidden={[]} guess />;
 
   if (saved)
     return (
@@ -61,22 +80,7 @@ export function LibraryLine({ saved }: { saved: Saved | null }) {
     );
 
   // Nothing of your own yet: the bundled samples, one click from reading.
-  if (!reading && !library.length) {
-    const samples = SAMPLES.filter((a) => !hiddenSamples.includes(a.id));
-    if (!samples.length) return <div className="lib-line" aria-hidden />;
-    return (
-      <p className="lib-line">
-        <span>No link handy? Try</span>
-        {samples.map((a) => (
-          <Link key={a.id} href={`/read/${a.id}`} className="lib-sample" data-tip={a.title} data-tip-hint={`${a.author}, ${a.published}`}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={SAMPLE_SHELF[a.id]?.cover} alt="" draggable={false} />
-            {a.author?.split(" ").slice(-1)[0]}
-          </Link>
-        ))}
-      </p>
-    );
-  }
+  if (!reading && !library.length) return <Samples hidden={hiddenSamples} />;
 
   return (
     <p className="lib-line">

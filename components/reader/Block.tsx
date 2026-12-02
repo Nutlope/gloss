@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useState, type ReactNode } from "react";
+import { memo, useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowUpRight, MessageCirclePlus, Play } from "lucide-react";
 import type { Block as BlockT, Run } from "@/lib/article";
 
@@ -141,9 +141,17 @@ function repairSrc(src: string): string {
 
 function Picture({ src, alt }: { src: string; alt?: string }) {
   const [state, setState] = useState<"loading" | "ok" | "gone">("loading");
+  const ref = useRef<HTMLImageElement>(null);
+  const settle = (img: HTMLImageElement) => setState(img.naturalWidth === 0 || img.naturalWidth < 48 ? "gone" : "ok");
+  // A picture the server sent can finish loading before React is listening, so its load event is
+  // never heard: look once on mount, or it would stay invisible.
+  useEffect(() => {
+    if (ref.current?.complete) settle(ref.current);
+  }, []);
   if (state === "gone") return null;
   return (
     <img
+      ref={ref}
       src={repairSrc(src)}
       alt={alt ?? ""}
       loading="lazy"
@@ -151,7 +159,7 @@ function Picture({ src, alt }: { src: string; alt?: string }) {
       referrerPolicy="no-referrer"
       draggable={false}
       className={`fig-img${state === "ok" ? " is-loaded" : ""}`}
-      onLoad={(e) => (e.currentTarget.naturalWidth < 48 ? setState("gone") : setState("ok"))}
+      onLoad={(e) => settle(e.currentTarget)}
       onError={() => setState("gone")}
     />
   );

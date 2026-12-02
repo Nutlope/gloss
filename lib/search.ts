@@ -7,6 +7,7 @@
  * excerpts, the same top results as "fast" ($0.007) on our queries. Excerpts
  * are Exa's query-relevant highlights rather than whole pages, so the prompt stays small.
  */
+import "server-only";
 
 import type { Source } from "./models";
 

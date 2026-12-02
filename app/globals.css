@@ -353,7 +353,6 @@ kbd,
 /* ---------- the reading face ---------- */
 
 .prose-read {
-  animation: fade 0.7s 0.22s var(--ease-out) both;
   font-family: var(--font-serif);
   font-size: var(--read-size);
   line-height: var(--leading);
@@ -1159,7 +1158,7 @@ mark.key .cite {
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(6px);
   }
 }
 
@@ -1176,7 +1175,7 @@ mark.key .cite {
 }
 
 .rise {
-  animation: rise 0.7s var(--ease-out) both;
+  animation: rise 0.3s var(--ease-out) both;
 }
 
 .loading-bar {
@@ -1266,7 +1265,6 @@ mark.key .cite {
   color: var(--ink-2);
   background: color-mix(in oklab, var(--bg-raised) 70%, transparent);
   box-shadow: inset 0 0 0 1px var(--rule);
-  animation: rise 0.6s 0.15s var(--ease-out) both;
   transition:
     color 0.15s,
     box-shadow 0.15s;
@@ -1275,6 +1273,11 @@ mark.key .cite {
 .hero-chip:hover {
   color: var(--ink);
   box-shadow: inset 0 0 0 1px var(--rule-strong);
+}
+
+/* The extension marks the page at document start, so the chip never shows to anyone who has it. */
+[data-gloss-extension] .hero-chip {
+  visibility: hidden;
 }
 
 .hero-chip-new {
@@ -1309,7 +1312,7 @@ mark.key .cite {
   content: "";
   position: absolute;
   transform-origin: left;
-  animation: mark-in 0.8s 0.25s cubic-bezier(0.65, 0, 0.35, 1) both;
+  animation: mark-in 0.55s 0.1s cubic-bezier(0.65, 0, 0.35, 1) both;
 }
 
 .hero-mark::before {
@@ -1326,8 +1329,8 @@ mark.key .cite {
   height: max(2.5px, 0.032em);
   border-radius: 99px;
   background: var(--rubric);
-  animation-duration: 0.6s;
-  animation-delay: 0.95s;
+  animation-duration: 0.4s;
+  animation-delay: 0.6s;
 }
 
 @keyframes mark-in {
@@ -1357,6 +1360,45 @@ mark.key .cite {
 
 .nb-clamp.is-over {
   mask-image: linear-gradient(to bottom, #000 55%, transparent);
+}
+
+/* The link bar's quiet tools: open a PDF, paste text, save a link for later. */
+.import-tool {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 12px;
+  color: var(--ink-3);
+  transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s var(--ease-out);
+}
+.import-tool:hover {
+  color: var(--ink);
+  background: var(--bg-sunk);
+}
+.import-tool:active {
+  transform: scale(0.94);
+}
+.import-input::placeholder {
+  color: var(--ink-3);
+}
+.import-ph {
+  display: none;
+}
+@media (max-width: 639px) {
+  .import-input::placeholder {
+    color: transparent;
+  }
+  .import-input:placeholder-shown + .import-ph {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    pointer-events: none;
+    font-size: 16px;
+    color: var(--ink-3);
+  }
 }
 
 .import-progress {
@@ -1392,7 +1434,6 @@ mark.key .cite {
   gap: 12px;
   font-size: 13.5px;
   color: var(--ink-3);
-  animation: rise 0.45s var(--ease-out) both;
 }
 .lib-line-note {
   display: inline-flex;
@@ -1468,9 +1509,6 @@ mark.key .cite {
   margin: 0 auto;
   padding: 0 24px;
 }
-.desk.is-holding {
-  height: 164px;
-}
 .desk-head {
   display: flex;
   height: 30px;
@@ -1478,7 +1516,6 @@ mark.key .cite {
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 10px;
-  animation: fade 0.6s 0.2s var(--ease-out) both;
 }
 .desk-label {
   min-width: 0;
@@ -1515,10 +1552,8 @@ mark.key .cite {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
 }
-.desk-tiles > li,
-.desk > .desk-tile {
-  animation: rise 0.55s var(--ease-out) both;
-  animation-delay: calc(var(--i, 0) * 70ms + 240ms);
+.desk-tiles:has(.is-step) {
+  column-gap: 32px;
 }
 .desk-tile {
   position: relative;
@@ -1572,17 +1607,41 @@ a.desk-tile:focus-visible {
   transform: none;
 }
 
-/* How it works: plain tiles, not links. */
+/* How it works: three ruled columns under a hairline each, the number beside its title. */
 .desk-tile.is-step {
+  display: grid;
+  height: auto;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-content: start;
+  padding: 14px 0 0;
+  border: 0;
+  border-top: 1px solid var(--rule);
+  border-radius: 0;
+  background: none;
   box-shadow: none;
-  background: color-mix(in oklab, var(--bg-raised) 55%, transparent);
 }
 .desk-step-n {
+  grid-row: span 2;
+  padding-top: 2px;
   font-family: var(--font-serif);
   font-size: 16px;
   line-height: 1;
   color: var(--rubric-text);
   font-variant-numeric: tabular-nums;
+}
+
+/* Before the store is read, the page draws what a first visit shows. A
+   returning reader (marked by the boot script) keeps that room, unseen. */
+[data-returning] .is-guess {
+  visibility: hidden;
+}
+[data-returning] .desk.is-guess {
+  height: 164px;
+  overflow: hidden;
+}
+[data-returning] .lib-line.is-guess {
+  height: 34px;
+  overflow: hidden;
 }
 
 /* Fewer than three highlights: the empty places keep the row's shape. */
@@ -1613,15 +1672,11 @@ a.desk-tile:focus-visible {
   text-align: center;
   font-size: 13px;
   color: var(--ink-3);
-  animation: fade 0.6s 0.5s var(--ease-out) both;
 }
 
 @media (max-width: 639px) {
   .desk {
     padding: 0 20px;
-  }
-  .desk.is-holding {
-    height: 0;
   }
   .desk-tiles {
     grid-template-columns: minmax(0, 1fr);
@@ -1634,18 +1689,12 @@ a.desk-tile:focus-visible {
   .desk-tile.is-room {
     display: none;
   }
-  /* Steps read as a short list: the number beside its title. */
+  /* Steps read as a short list, a hairline between them. */
   .desk-tile.is-step {
-    display: grid;
-    grid-template-columns: 22px minmax(0, 1fr);
-    padding: 13px 16px 14px;
+    padding: 11px 0 0;
   }
-  .desk-tile.is-step .desk-step-n {
-    grid-row: span 2;
-    padding-top: 3px;
-  }
-  .desk-tile.is-step > p:first-of-type {
-    margin-top: 0;
+  [data-returning] .desk.is-guess {
+    height: 0;
   }
   .desk-tile.is-review {
     flex-direction: column;
@@ -1665,7 +1714,7 @@ a.desk-tile:focus-visible {
   border-top: 1px solid var(--rule);
   background: var(--bg-raised);
   box-shadow: 0 -24px 60px -24px rgb(0 0 0 / 0.28);
-  animation: shelf-up 0.5s var(--ease-out) both;
+  animation: shelf-up 0.36s var(--ease-out) both;
 }
 
 @keyframes shelf-up {
@@ -1677,7 +1726,7 @@ a.desk-tile:focus-visible {
 
 .shelf-row {
   border-bottom: 1px solid var(--rule);
-  animation: rise 0.4s var(--ease-out) both;
+  animation: rise 0.24s var(--ease-out) both;
 }
 
 @keyframes drop {
@@ -1872,7 +1921,7 @@ a.desk-tile:focus-visible {
   margin: 0 auto;
   border-radius: 6px;
   opacity: 0;
-  transition: opacity 0.5s var(--ease-out);
+  transition: opacity 0.3s var(--ease-out);
 }
 
 .prose-read .fig-img.is-loaded {
@@ -2154,7 +2203,7 @@ a.desk-tile:focus-visible {
   color: var(--ink);
   white-space: normal;
   text-wrap: pretty;
-  animation: rise 0.5s var(--ease-out) both;
+  animation: rise 0.3s var(--ease-out) both;
 }
 
 /* A hard word: a dotted underline in the pen's colour. Hover it and its card opens. */
@@ -2271,7 +2320,7 @@ a.desk-tile:focus-visible {
   border-radius: 18px;
   background: color-mix(in oklab, var(--bg-raised) 62%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--rule) 85%, transparent);
-  animation: rise 0.55s var(--ease-out) both;
+  animation: rise 0.3s var(--ease-out) both;
 }
 
 /* In the card the dial fills the width, each stop as wide as its name needs. */
@@ -2373,7 +2422,7 @@ a.desk-tile:focus-visible {
 }
 
 .eli5-terms > li {
-  animation: rise 0.45s var(--ease-out) both;
+  animation: rise 0.28s var(--ease-out) both;
   animation-delay: calc(var(--i, 0) * 35ms);
 }
 
@@ -2791,7 +2840,6 @@ a.desk-tile:focus-visible {
   color: var(--ink);
   text-wrap: balance;
   font-variation-settings: "opsz" 72;
-  animation: rise 0.6s 0.05s var(--ease-out) both;
 }
 
 .ext-lede {
@@ -2801,7 +2849,6 @@ a.desk-tile:focus-visible {
   line-height: 1.6;
   color: var(--ink-2);
   text-wrap: pretty;
-  animation: rise 0.6s 0.1s var(--ease-out) both;
 }
 
 .ext-kbd {
@@ -2829,7 +2876,6 @@ a.desk-tile:focus-visible {
   align-items: center;
   gap: 8px 18px;
   margin-top: 30px;
-  animation: rise 0.6s 0.15s var(--ease-out) both;
 }
 
 .ext-btn {
@@ -2874,7 +2920,6 @@ a.desk-tile:focus-visible {
   margin-top: 16px;
   font-size: 13.5px;
   color: var(--ink-3);
-  animation: rise 0.6s 0.2s var(--ease-out) both;
 }
 
 /* The zip's three steps, once it is downloaded. */
@@ -2891,7 +2936,7 @@ a.desk-tile:focus-visible {
   display: flex;
   align-items: baseline;
   gap: 12px;
-  animation: rise 0.45s var(--ease-out) both;
+  animation: rise 0.28s var(--ease-out) both;
 }
 
 .ext-steps > li:nth-child(2) {
@@ -2948,7 +2993,6 @@ a.desk-tile:focus-visible {
   box-shadow:
     inset 0 0 0 1px var(--rule),
     var(--shadow-pop);
-  animation: rise 0.7s 0.15s var(--ease-out) both;
 }
 
 .ext-window-bar {
@@ -3092,8 +3136,14 @@ a.desk-tile:focus-visible {
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--rule) 80%, transparent);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
-  animation: fade 0.6s 0.3s var(--ease-out) both;
   transition: opacity 0.25s var(--ease-out);
+}
+
+/* Until the window is wide enough to leave room beside it, the landing's desk keeps clear of the dock. */
+@media (min-width: 640px) and (max-width: 999px) {
+  .desk {
+    padding-inline: 72px;
+  }
 }
 
 /* Where the margin runs close to the window's edge, the page keeps the dock's width clear beside it. */

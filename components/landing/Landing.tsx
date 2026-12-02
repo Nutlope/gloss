@@ -3,11 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { TopBar } from "@/components/ui/TopBar";
-import { wordCount, type Article } from "@/lib/article";
+import type { Article } from "@/lib/article";
 import { importFromFile, importFromText, importFromUrl, keep, looksLikeUrl } from "@/lib/import";
 import { hideSample, useLibraryPrefs } from "@/lib/library-prefs";
 import { normalizeUrl } from "@/lib/links";
-import { SAMPLES } from "@/lib/samples";
+import { SAMPLE_META } from "@/lib/sample-meta";
 import { applySettings } from "@/lib/settings";
 import { useStore } from "@/lib/store";
 import { ExtensionChip } from "./ExtensionChip";
@@ -37,7 +37,6 @@ export function Landing() {
   const [pasteOpen, setPasteOpen] = useState(false);
   const [saved, setSaved] = useState<Saved | null>(null);
   const [dragging, setDragging] = useState(false);
-  const [leaving, setLeaving] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const dragDepth = useRef(0);
@@ -50,14 +49,13 @@ export function Landing() {
   // A link handed in by the extension can ask for the text explained simply (?simple=plain|five).
   const handedLevel = useRef<string | null>(null);
 
-  // Leave with a soft fade, so the page turns rather than cuts.
+  // Straight to the reader: no fade to wait through.
   const go = useCallback(
     (id: string, hl?: string) => {
-      setLeaving(true);
       const q = new URLSearchParams();
       if (hl) q.set("hl", hl);
       if (handedLevel.current) q.set("simple", handedLevel.current);
-      setTimeout(() => router.push(`/read/${id}${q.size ? `?${q}` : ""}`), 240);
+      router.push(`/read/${id}${q.size ? `?${q}` : ""}`);
     },
     [router]
   );
@@ -221,12 +219,13 @@ export function Landing() {
       sample: false,
       touched: (hydrated ? progress[x.id]?.at : 0) || x.addedAt,
     }));
-    const samples = SAMPLES.filter((a) => !hiddenSamples.includes(a.id)).map((a) => ({
+    // The featured samples, and an older one only for whoever started it.
+    const samples = SAMPLE_META.filter((a) => !hiddenSamples.includes(a.id) && (a.featured || p(a.id) > 0)).map((a) => ({
       id: a.id,
       title: a.title,
-      byline: [a.author?.split(" ").slice(-1)[0], a.published].filter(Boolean).join(", "),
+      byline: a.published ? `${a.author.split(" ").slice(-1)[0]}, ${a.published}` : "Wikipedia",
       dek: a.dek,
-      words: wordCount(a),
+      words: a.words,
       pct: p(a.id),
       glosses: g(a.id),
       sample: true,
@@ -238,7 +237,7 @@ export function Landing() {
   }, [library, progress, glosses, hydrated, hiddenSamples]);
 
   return (
-    <div className={`landing relative z-[1] flex min-h-dvh flex-col transition-[opacity,filter,transform] duration-300 ease-[var(--ease-out)] ${leaving ? "scale-[0.995] opacity-0 blur-[2px]" : ""}`}>
+    <div className="landing relative z-[1] flex min-h-dvh flex-col">
       <TopBar />
 
       {/* One screen: the headline and the link bar centred in the room above, and the desk at the foot. */}
@@ -256,6 +255,7 @@ export function Landing() {
               onSave={(u) => fromUrl(u, true)}
               onPickFile={() => fileRef.current?.click()}
               onPasteText={() => setPasteOpen(true)}
+              onPasteBlock={fromText}
             />
             <LibraryLine saved={saved} />
           </Hero>
