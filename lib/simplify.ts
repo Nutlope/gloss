@@ -6,7 +6,7 @@ import { isHeading, type Block } from "./article";
 import type { DocIndex } from "./doc";
 import { morph, prefersReduced } from "./morph";
 import { readApiKey } from "./ask";
-import { windowItems, type Level, type Primer, type SimpleDoc, type SimpleEvent, type SimpleItem, type Simpler } from "./simple";
+import { eventReader, nearestPiece, piecesFor, windowItems, type Level, type Piece, type Primer, type SimpleDoc, type SimpleEvent, type SimpleItem, type Simpler } from "./simple";
 
 /**
  * Explain it simply, in the reader. One entry per text: the level it is shown
@@ -178,39 +178,11 @@ export function retryPrimer(ix: DocIndex) {
 /* ---------------- rewriting, nearest first ---------------- */
 
 /** A piece is a run of neighbouring parts, small enough to come back in a few seconds. */
-const PIECE_CHARS = 2600;
-const PIECE_PARTS = 12;
 const PARALLEL = 3;
 
-type Piece = { level: Simpler; items: SimpleItem[]; at: number };
-type Queue = { pieces: Piece[]; running: number; focus: () => number; stopped?: boolean };
+type Queue = { pieces: Piece<Simpler>[]; running: number; focus: () => number; stopped?: boolean };
 const queues = new Map<string, Queue>();
 const inflight = new Map<string, AbortController>();
-
-function piecesFor(items: SimpleItem[], level: Simpler, have: Record<string, string>, busy: Record<string, true>): Piece[] {
-  const out: Piece[] = [];
-  let cur: SimpleItem[] = [];
-  let chars = 0;
-  let at = 0;
-  const close = () => {
-    if (cur.length) out.push({ level, items: cur, at });
-    cur = [];
-    chars = 0;
-  };
-  items.forEach((it, idx) => {
-    if (have[it.k] || busy[it.k]) {
-      close();
-      return;
-    }
-    const c = it.kind === "code" ? Math.min(it.text.length, 400) : it.text.length;
-    if (cur.length && (chars + c > PIECE_CHARS || cur.length >= PIECE_PARTS)) close();
-    if (!cur.length) at = idx;
-    cur.push(it);
-    chars += c;
-  });
-  close();
-  return out;
-}
 
 /**
  * Makes sure every part of the text is (being) rewritten at this level, the
@@ -242,19 +214,7 @@ function pump(ix: DocIndex) {
   const q = queues.get(id);
   if (!q || q.stopped) return;
   while (q.running < PARALLEL && q.pieces.length) {
-    // The piece nearest the reader, and below it before above it.
-    const f = q.focus();
-    let best = 0;
-    let bestD = Infinity;
-    q.pieces.forEach((p, i) => {
-      const end = p.at + p.items.length - 1;
-      const d = f < p.at ? p.at - f : f > end ? (f - end) * 1.6 : 0;
-      if (d < bestD) {
-        bestD = d;
-        best = i;
-      }
-    });
-    const [piece] = q.pieces.splice(best, 1);
+    const [piece] = q.pieces.splice(nearestPiece(q.pieces, q.focus()), 1);
     q.running++;
     void runPiece(ix, piece).finally(() => {
       q.running--;
@@ -263,7 +223,7 @@ function pump(ix: DocIndex) {
   }
 }
 
-async function runPiece(ix: DocIndex, piece: Piece) {
+async function runPiece(ix: DocIndex, piece: Piece<Simpler>) {
   const id = ix.article.id;
   const { doc } = partsOf(ix);
   const keys = piece.items.map((it) => it.k);
@@ -311,26 +271,16 @@ async function runPiece(ix: DocIndex, piece: Piece) {
     }
     const reader = res.body.getReader();
     const dec = new TextDecoder();
-    let buf = "";
+    const read = eventReader<SimpleEvent>((ev) => {
+      if (ev.type === "item") {
+        got.add(ev.k);
+        arrive(ix, piece.level, ev.k, ev.text);
+      } else if (ev.type === "error") fail(ix, piece.level, ev.text, false);
+    });
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
-      buf += dec.decode(value, { stream: true });
-      const frames = buf.split("\n\n");
-      buf = frames.pop() ?? "";
-      for (const f of frames) {
-        if (!f.startsWith("data:")) continue;
-        let ev: SimpleEvent;
-        try {
-          ev = JSON.parse(f.slice(5).trim());
-        } catch {
-          continue;
-        }
-        if (ev.type === "item") {
-          got.add(ev.k);
-          arrive(ix, piece.level, ev.k, ev.text);
-        } else if (ev.type === "error") fail(ix, piece.level, ev.text, false);
-      }
+      read(dec.decode(value, { stream: true }));
     }
   } catch (err) {
     if (!ctrl.signal.aborted) fail(ix, piece.level, `Connection lost: ${String(err)}`, false);

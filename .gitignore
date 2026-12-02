@@ -7,3 +7,6 @@ node_modules
 next-env.d.ts
 .DS_Store
 .claude/
+
+# The extension builds into extension/dist; the zip people download is public/gloss-extension.zip
+extension/dist

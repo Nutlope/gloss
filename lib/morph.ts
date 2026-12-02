@@ -4,7 +4,8 @@
  * they now sit, words that leave blur away, and new words are inked in with
  * the pen's colour before they settle into the page's ink.
  *
- * Plain DOM, no framework: the reader and the browser extension both use it.
+ * Plain DOM, no framework: the reader, the extension page's demo and the
+ * browser extension all use it.
  * The element being changed is never touched while it animates. Two copies
  * (before and after) are laid over it, the words in those copies move, and
  * the real element shows again when they are done.
@@ -92,11 +93,13 @@ export function matchWords(a: string[], b: string[]): [number, number][] {
 function layer(host: HTMLElement, copy: HTMLElement, at: DOMRect, hostRect: DOMRect): HTMLElement {
   copy.setAttribute("aria-hidden", "true");
   copy.removeAttribute("id");
+  // Offsets from the host's padding edge, where an absolute child is placed: the host may have a border.
   Object.assign(copy.style, {
     position: "absolute",
-    left: `${at.left - hostRect.left}px`,
-    top: `${at.top - hostRect.top}px`,
+    left: `${at.left - hostRect.left - host.clientLeft}px`,
+    top: `${at.top - hostRect.top - host.clientTop}px`,
     width: `${at.width}px`,
+    boxSizing: "border-box",
     margin: "0",
     pointerEvents: "none",
     userSelect: "none",
@@ -138,6 +141,10 @@ export function morph(host: HTMLElement, live: HTMLElement, before: HTMLElement,
 
   const oldWords = opts.reduced ? [] : wrapWords(oldLayer);
   const newLayer = opts.reduced ? null : layer(host, live.cloneNode(true) as HTMLElement, liveRect, hostRect);
+  // One line stays one line: word by word, a heading sized to its text can be a hair wider and wrap.
+  const cs = getComputedStyle(live);
+  const lineHeight = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.3;
+  if (newLayer && liveRect.height < lineHeight * 1.6) newLayer.style.whiteSpace = "nowrap";
   const newWords = newLayer ? wrapWords(newLayer) : [];
 
   // Crossfade: asked for, or too many words for the motion to read as anything.

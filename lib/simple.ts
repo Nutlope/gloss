@@ -53,6 +53,79 @@ export function windowItems(items: SimpleItem[], focus = 0): { items: SimpleItem
   return { items: items.slice(lo, hi + 1), partial: true };
 }
 
+/* ---------------- asking for a text in pieces ---------------- */
+
+/** A piece is about a screenful: big enough to read on from, small enough to arrive quickly. */
+const PIECE_CHARS = 2600;
+const PIECE_PARTS = 12;
+
+/** Parts of the text to rewrite in one call, and where the first of them sits in the text. */
+export type Piece<L extends string = Simpler> = { level: L; items: SimpleItem[]; at: number };
+
+/**
+ * The parts not yet had or asked for, cut into pieces of neighbouring parts.
+ * Code counts for little: it comes back as one sentence.
+ */
+export function piecesFor<L extends string>(items: SimpleItem[], level: L, have: Record<string, unknown>, busy: Record<string, unknown>): Piece<L>[] {
+  const out: Piece<L>[] = [];
+  let cur: SimpleItem[] = [];
+  let chars = 0;
+  let at = 0;
+  const close = () => {
+    if (cur.length) out.push({ level, items: cur, at });
+    cur = [];
+    chars = 0;
+  };
+  items.forEach((it, idx) => {
+    if (have[it.k] || busy[it.k]) {
+      close();
+      return;
+    }
+    const c = it.kind === "code" ? Math.min(it.text.length, 400) : it.text.length;
+    if (cur.length && (chars + c > PIECE_CHARS || cur.length >= PIECE_PARTS)) close();
+    if (!cur.length) at = idx;
+    cur.push(it);
+    chars += c;
+  });
+  close();
+  return out;
+}
+
+/** The piece nearest the reader's place, and below it before above it: that is where they are going. */
+export function nearestPiece(pieces: { at: number; items: unknown[] }[], focus: number): number {
+  let best = 0;
+  let bestD = Infinity;
+  pieces.forEach((p, i) => {
+    const end = p.at + p.items.length - 1;
+    const d = focus < p.at ? p.at - focus : focus > end ? (focus - end) * 1.6 : 0;
+    if (d < bestD) {
+      bestD = d;
+      best = i;
+    }
+  });
+  return best;
+}
+
+/** Reads server-sent events as they stream: feed it text, it hands back each event's JSON. */
+export function eventReader<E>(on: (e: E) => void) {
+  let buf = "";
+  return (chunk: string) => {
+    buf += chunk;
+    const frames = buf.split("\n\n");
+    buf = frames.pop() ?? "";
+    for (const f of frames) {
+      if (!f.startsWith("data:")) continue;
+      let e: E;
+      try {
+        e = JSON.parse(f.slice(5).trim()) as E;
+      } catch {
+        continue; // A frame that isn't JSON is skipped.
+      }
+      on(e);
+    }
+  };
+}
+
 /** Markers the model writes before each rewritten item: [¶12] or [§3]. */
 export const MARKER = /\[\s*(¶|§)\s*(\d+)\s*\]/g;
 

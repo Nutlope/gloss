@@ -1,0 +1,37 @@
+{
+  "manifest_version": 3,
+  "name": "Gloss: explain any page simply",
+  "short_name": "Gloss",
+  "version": "1.0.0",
+  "description": "Rewrites the article you're reading in plain words, right on the page, and explains any line you select.",
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "action": {
+    "default_title": "Explain this page simply",
+    "default_icon": { "16": "icons/16.png", "32": "icons/32.png" }
+  },
+  "background": { "service_worker": "background.js" },
+  "permissions": ["activeTab", "scripting", "storage", "contextMenus"],
+  "host_permissions": ["https://www.usegloss.io/*", "https://usegloss.io/*"],
+  "optional_host_permissions": ["https://*/*", "http://localhost/*", "http://127.0.0.1/*"],
+  "commands": {
+    "_execute_action": {
+      "suggested_key": { "default": "Alt+Shift+E", "mac": "Alt+Shift+E" },
+      "description": "Explain this page simply, or back to as written"
+    },
+    "explain-selection": {
+      "suggested_key": { "default": "Alt+Shift+X", "mac": "Alt+Shift+X" },
+      "description": "Explain the selected words"
+    }
+  },
+  "options_ui": { "page": "options.html", "open_in_tab": true },
+  "content_scripts": [
+    {
+      "matches": ["https://www.usegloss.io/*", "https://usegloss.io/*", "http://localhost:3100/*"],
+      "js": ["site.js"],
+      "run_at": "document_start"
+    }
+  ],
+  "web_accessible_resources": [
+    { "resources": ["fonts/*.woff2"], "matches": ["<all_urls>"] }
+  ]
+}
