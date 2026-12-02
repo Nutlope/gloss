@@ -272,7 +272,7 @@ export class Ui {
       return body;
     }
     const p = s.primer;
-    body.append(h("p", { class: "label" }, "The gist"));
+    body.append(h("p", { class: "label" }, "Summary"));
     if (p.status === "loading" || p.status === "idle") {
       const lines = h("div", { class: "lines", "aria-busy": "true" });
       for (const w of [94, 88, 97, 60]) lines.append(h("div", { class: "line", style: `width:${w}%` }));

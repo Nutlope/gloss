@@ -6,12 +6,9 @@ import { ArrowUpRight, Feather, MessageCirclePlus, RotateCcw, X } from "lucide-r
 import { openKeyMenu, startGloss } from "@/lib/ask";
 import { LEVELS, levelHint, levelLabel, nextLevel, type Level, type Term } from "@/lib/simple";
 import { retryLevel, retryPrimer, setLevel, setWords, stepLevel, useSimple, useSimpleEntry } from "@/lib/simplify";
-import { morph, prefersReduced, type Morphing } from "@/lib/morph";
 import { barBtn } from "@/components/ui/Popover";
 import { useExtensionInstalled } from "@/lib/extension";
 import { useReader } from "./context";
-
-const pen = () => getComputedStyle(document.documentElement).getPropertyValue("--rubric").trim() || "#c1401b";
 
 /* ---------------- the top bar's button ---------------- */
 
@@ -70,7 +67,7 @@ function Dial({ value, onChange }: { value: Level; onChange: (l: Level) => void 
     <div ref={ref} role="radiogroup" aria-label="Reading level" className={`dial ${value !== "original" ? "is-simple" : ""}`}>
       {thumb && <span aria-hidden className="dial-thumb" style={{ transform: `translateX(${thumb.left}px)`, width: thumb.width }} />}
       {LEVELS.map((l) => (
-        <button key={l.key} type="button" role="radio" aria-checked={value === l.key} data-level={l.key} onClick={() => onChange(l.key)} className="dial-opt">
+        <button key={l.key} type="button" role="radio" aria-checked={value === l.key} data-level={l.key} onClick={() => onChange(l.key)} className="dial-opt" data-tip={l.hint}>
           {l.label}
         </button>
       ))}
@@ -90,105 +87,59 @@ function WordsSwitch() {
   );
 }
 
-/**
- * A paragraph that re-sets itself when its words change, with the same morph
- * as the text: the gist turns into its five-year-old telling in place.
- */
-function MorphText({ text, className }: { text: string; className: string }) {
-  const host = useRef<HTMLDivElement>(null);
-  const live = useRef<HTMLParagraphElement>(null);
-  const prev = useRef<{ copy: HTMLElement; h: number; text: string } | null>(null);
-  const running = useRef<Morphing | null>(null);
-  useLayoutEffect(() => {
-    const h = host.current;
-    const l = live.current;
-    if (!h || !l) return;
-    const p = prev.current;
-    if (p && p.text !== text) {
-      running.current?.cancel();
-      running.current = morph(h, l, p.copy, p.h, { tint: pen(), reduced: prefersReduced() });
-    }
-    const copy = l.cloneNode(true) as HTMLElement;
-    copy.style.visibility = "";
-    prev.current = { copy, h: l.offsetHeight, text };
-  }, [text]);
-  useEffect(() => () => running.current?.cancel(), []);
-  return (
-    <div ref={host} className="relative">
-      <p ref={live} className={className}>
-        {text}
-      </p>
-    </div>
-  );
-}
+/* ---------------- the strip under the byline ---------------- */
 
-/* ---------------- the card ---------------- */
-
-/** Words to know shown before "Show all": fewer under the byline, where they push the text down. */
-const SHOWN_TERMS = { margin: 5, inline: 3 };
+/** Hard words shown before "more": one line's worth. */
+const SHOWN_TERMS = 6;
 
 /**
- * The dial, what the text is about, and the words to know before you start.
- * In the margin beside the title on a wide screen, under the byline otherwise.
+ * Everything the reading levels need, in one quiet strip under the byline:
+ * the dial, the hard words as a single run of words (each one's meaning on
+ * hover, a click finds it in the text) and the switch for their underlines.
+ * The margin stays free for the reader's own notes, and the summary lives in
+ * the brief.
  */
-export function PrimerCard({ variant, onTerm }: { variant: "margin" | "inline"; onTerm: (i: number) => void }) {
+export function PrimerCard({ onTerm }: { onTerm: (i: number) => void }) {
   const { ix, focus } = useReader();
   const e = useSimpleEntry(ix.article.id);
   const [all, setAll] = useState(false);
   const p = e.primer;
   const five = e.level === "five";
-  const shown = SHOWN_TERMS[variant];
+  const terms = p?.status === "ready" ? p.data.terms : [];
+  const shown = all ? terms : terms.slice(0, SHOWN_TERMS);
   return (
-    <section aria-label="Reading level" className={`eli5 ${variant === "inline" ? "is-inline" : ""}`}>
-      <Dial value={e.level} onChange={(l) => setLevel(ix, l, focus)} />
-      <p key={e.level} className="eli5-hint">
-        {levelHint(e.level)}
-      </p>
-
-      <div className="eli5-body">
-        {(!p || p.status === "loading") && (
-          <div className="mt-5 space-y-2" aria-busy>
-            {[94, 88, 96, 58].map((w, i) => (
-              <div key={i} className="shimmer h-3.5" style={{ width: `${w}%`, animationDelay: `${i * 0.08}s` }} />
-            ))}
-            <p className="pt-1 text-[12px] text-ink-4">Reading it for you</p>
-          </div>
-        )}
-
-        {p?.status === "error" && <Trouble text={p.error} needKey={p.needKey} onRetry={() => retryPrimer(ix)} />}
-
-        {p?.status === "ready" && (
-          <>
-            <h3 className="eli5-label">The gist</h3>
-            <MorphText text={five ? p.data.five || p.data.gist : p.data.gist} className="eli5-gist" />
-            {p.data.terms.length > 0 && (
-              <>
-                <div className="eli5-row">
-                  <h3 className="eli5-label !mt-0">Words to know</h3>
-                  <WordsSwitch />
-                </div>
-                <ul key={five ? "five" : "plain"} className="eli5-terms">
-                  {(all ? p.data.terms : p.data.terms.slice(0, shown)).map((t, i) => (
-                    <li key={t.term} style={{ ["--i" as string]: Math.min(i, 8) }}>
-                      <button type="button" onClick={() => onTerm(i)} className="eli5-term" data-tip="Find it in the text">
-                        <span className="eli5-term-word">{t.term}</span>
-                        <span className="eli5-term-def">{five && t.five ? t.five : t.plain}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-                {p.data.terms.length > shown && (
-                  <button type="button" onClick={() => setAll(!all)} className="eli5-more">
-                    {all ? "Show fewer" : `Show all ${p.data.terms.length}`}
-                  </button>
-                )}
-              </>
-            )}
-          </>
-        )}
-
-        {e.error && e.level !== "original" && <Trouble text={e.error.text} needKey={e.error.needKey} onRetry={() => retryLevel(ix, focus)} />}
+    <section aria-label="Reading level" className="eli5">
+      <div className="eli5-top">
+        <Dial value={e.level} onChange={(l) => setLevel(ix, l, focus)} />
+        {terms.length > 0 && <WordsSwitch />}
       </div>
+
+      {(!p || p.status === "loading") && (
+        <p className="eli5-words is-loading" aria-busy>
+          <span className="shimmer h-3 w-40" />
+          <span className="text-ink-4">Finding the hard words</span>
+        </p>
+      )}
+
+      {p?.status === "error" && <Trouble text={p.error} needKey={p.needKey} onRetry={() => retryPrimer(ix)} />}
+
+      {terms.length > 0 && (
+        <p className="eli5-words">
+          <span className="eli5-words-label">Words to know</span>
+          {shown.map((t, i) => (
+            <button key={t.term} type="button" onClick={() => onTerm(i)} className="eli5-word" data-tip={five && t.five ? t.five : t.plain} data-tip-hint="Click to find it in the text">
+              {t.term}
+            </button>
+          ))}
+          {terms.length > SHOWN_TERMS && (
+            <button type="button" onClick={() => setAll(!all)} className="eli5-more">
+              {all ? "fewer" : `${terms.length - SHOWN_TERMS} more`}
+            </button>
+          )}
+        </p>
+      )}
+
+      {e.error && e.level !== "original" && <Trouble text={e.error.text} needKey={e.error.needKey} onRetry={() => retryLevel(ix, focus)} />}
     </section>
   );
 }

@@ -11,7 +11,7 @@ import { Answer } from "./Answer";
 import { fmtCost, useReader } from "./context";
 
 /**
- * The brief: a two-sentence gist, the load-bearing claims with citations,
+ * The brief: a two-sentence summary, the load-bearing claims with citations,
  * what to keep in mind before relying on them, and a map of the text's movements. The map also labels the rail and the top bar.
  */
 export function Brief() {
@@ -35,7 +35,7 @@ export function Brief() {
             Gloss this text
             <ArrowRight size={15} strokeWidth={2} className="translate-y-px text-ink-4 transition-[transform,color] duration-300 ease-[var(--ease-out)] group-hover:translate-x-1 group-hover:text-rubric-text" aria-hidden />
           </span>
-          <span className="mt-1.5 block truncate text-[13px] leading-snug text-ink-3">The gist, the key claims and a map, before you start</span>
+          <span className="mt-1.5 block truncate text-[13px] leading-snug text-ink-3">A summary, the key claims and a map, before you start</span>
         </span>
         <kbd className="hidden sm:inline">B</kbd>
       </button>

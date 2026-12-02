@@ -646,9 +646,9 @@ function ReaderInner({ article }: { article: Article }) {
                   )}
                 </div>
                 <CarefulRead article={article} />
-                {showPrimer && !wide && (
-                  <div className="focus-hide mt-6">
-                    <PrimerCard variant="inline" onTerm={jumpToTerm} />
+                {showPrimer && (
+                  <div className="focus-hide mt-5">
+                    <PrimerCard onTerm={jumpToTerm} />
                   </div>
                 )}
                 <div className="focus-hide">
@@ -727,7 +727,6 @@ function ReaderInner({ article }: { article: Article }) {
                   gutter={gutter}
                   onOpenNote={openNote}
                   asides={asides}
-                  lead={showPrimer ? <PrimerCard variant="margin" onTerm={jumpToTerm} /> : null}
                 />
               )}
             </div>

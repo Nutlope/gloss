@@ -2313,64 +2313,56 @@ a.desk-tile:focus-visible {
   opacity: 1;
 }
 
-/* The card in the margin: the dial on top, then the gist and the words to know.
-   No frame of its own beyond a hairline, so it reads as part of the margin. */
+/* The reading levels, as one quiet strip under the byline: the dial and the
+   underline switch on one line, the hard words as a run of words under it. */
 .eli5 {
-  padding: 5px 5px 18px;
-  border-radius: 18px;
-  background: color-mix(in oklab, var(--bg-raised) 62%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--rule) 85%, transparent);
-  animation: rise 0.3s var(--ease-out) both;
+  animation: fade 0.25s var(--ease-out) both;
 }
 
-/* In the card the dial fills the width, each stop as wide as its name needs. */
-.eli5 .dial {
-  grid-template-columns: 0.86fr 1.18fr 1fr;
-}
-
-.eli5 .dial-opt {
-  padding-inline: 0;
-}
-
-.eli5-hint {
-  margin: 9px 12px 0;
-  font-size: 12.5px;
-  line-height: 1.4;
-  color: var(--ink-3);
-  animation: fade 0.35s var(--ease-out);
-}
-
-.eli5-body {
-  padding: 0 12px;
-}
-
-.eli5-label {
-  margin-top: 20px;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--ink-3);
-}
-
-.eli5-gist {
-  margin-top: 6px;
-  font-family: var(--font-serif);
-  font-size: 16px;
-  line-height: 1.56;
-  color: var(--ink);
-  text-wrap: pretty;
-  font-variation-settings: "opsz" 18;
-}
-
-.eli5.is-inline .eli5-gist {
-  font-size: 17px;
-}
-
-.eli5-row {
+.eli5-top {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-top: 22px;
+  gap: 10px 16px;
+}
+
+.eli5-words {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.eli5-words.is-loading {
+  align-items: center;
+}
+
+.eli5-words-label {
+  color: var(--ink-3);
+}
+
+.eli5-word {
+  font-family: var(--font-serif);
+  font-size: 15px;
+  color: var(--ink-2);
+  font-variation-settings: "opsz" 16;
+  text-decoration-line: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: color-mix(in oklab, var(--rubric) 55%, transparent);
+  text-decoration-thickness: 1.3px;
+  text-underline-offset: 0.26em;
+  transition:
+    color 0.15s,
+    text-decoration-color 0.15s;
+}
+
+.eli5-word:hover {
+  color: var(--rubric-text);
+  text-decoration-color: var(--rubric);
 }
 
 .eli5-switch {
@@ -2415,57 +2407,8 @@ a.desk-tile:focus-visible {
   transform: translateX(10px);
 }
 
-.eli5-terms {
-  display: grid;
-  gap: 13px;
-  margin-top: 11px;
-}
-
-.eli5-terms > li {
-  animation: rise 0.28s var(--ease-out) both;
-  animation-delay: calc(var(--i, 0) * 35ms);
-}
-
-.eli5-term {
-  display: block;
-  width: 100%;
-  text-align: left;
-}
-
-.eli5-term-word {
-  font-family: var(--font-serif);
-  font-size: 15.5px;
-  line-height: 1.3;
-  color: var(--ink);
-  font-variation-settings: "opsz" 18;
-  text-decoration-line: underline;
-  text-decoration-style: dotted;
-  text-decoration-color: color-mix(in oklab, var(--rubric) 55%, transparent);
-  text-decoration-thickness: 1.3px;
-  text-underline-offset: 0.24em;
-  transition:
-    color 0.15s,
-    text-decoration-color 0.15s;
-}
-
-.eli5-term:hover .eli5-term-word {
-  color: var(--rubric-text);
-  text-decoration-color: var(--rubric);
-}
-
-.eli5-term-def {
-  display: block;
-  margin-top: 3px;
-  font-size: 13px;
-  line-height: 1.45;
-  color: var(--ink-3);
-  text-wrap: pretty;
-}
-
 .eli5-more {
-  margin-top: 13px;
-  font-size: 12.5px;
-  font-weight: 500;
+  font-size: 13px;
   color: var(--ink-3);
   transition: color 0.15s;
 }
