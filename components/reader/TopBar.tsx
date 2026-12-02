@@ -10,6 +10,7 @@ import { SettingsMenu } from "@/components/ui/SettingsMenu";
 import { barBtn } from "@/components/ui/Popover";
 import { useGlosses, useHighlights, useStore } from "@/lib/store";
 import { useReader } from "./context";
+import { SimpleButton } from "./Simple";
 
 export function TopBar({ currentN, pastTitle, listenFrom }: { currentN: number | null; pastTitle: boolean; listenFrom: () => string | null }) {
   const { ix, jumpTo } = useReader();
@@ -121,6 +122,7 @@ export function TopBar({ currentN, pastTitle, listenFrom }: { currentN: number |
               <Keyboard size={17} strokeWidth={1.8} />
             </button>
           </span>
+          <SimpleButton />
           <ListenButton from={listenFrom} />
           <SettingsMenu />
           <KeyMenu />

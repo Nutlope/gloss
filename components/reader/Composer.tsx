@@ -6,6 +6,7 @@ import { ARTICLE_QUESTIONS } from "@/lib/actions";
 import { startGloss } from "@/lib/ask";
 import { useReader } from "./context";
 import { WebSwitch } from "./WebSwitch";
+import { LevelChip } from "./Simple";
 
 export type ComposerHandle = { focus: () => void };
 
@@ -53,10 +54,11 @@ export const Composer = forwardRef<ComposerHandle, { currentBlock: () => string 
           e.preventDefault();
           ask(q);
         }}
-        className={`pointer-events-auto mx-auto flex max-w-[34rem] items-center gap-2 rounded-[16px] border bg-raised/92 py-1.5 pl-4 pr-1.5 shadow-pop backdrop-blur-md transition-[border-color,max-width] duration-300 ease-[var(--ease-out)] ${
+        className={`pointer-events-auto mx-auto flex max-w-[34rem] items-center gap-2 rounded-[16px] border bg-raised/92 py-1.5 pl-4 pr-1.5 has-[.level-chip]:pl-1.5 shadow-pop backdrop-blur-md transition-[border-color,max-width] duration-300 ease-[var(--ease-out)] ${
           focused ? "max-w-[38rem] border-rule-strong" : "border-rule"
         }`}
       >
+        <LevelChip />
         <input
           ref={inputRef}
           value={q}

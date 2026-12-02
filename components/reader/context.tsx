@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState } from "react";
 import type { DocIndex } from "@/lib/doc";
+import type { Simpler } from "@/lib/simple";
 
 export type ReaderApi = {
   ix: DocIndex;
@@ -10,6 +11,14 @@ export type ReaderApi = {
   jumpToBlock: (blockId: string, opts?: { flash?: boolean }) => void;
   /** Show a floating preview of a paragraph next to a citation chip. */
   peek: (n: number | null, rect?: DOMRect) => void;
+  /**
+   * What the page shows right now, for anchoring a selection: each block's
+   * text (a rewrite, when the text is read simply), and the level a block is
+   * shown at, if it is not as written.
+   */
+  view: () => { texts: Map<string, string>; shownAs: (blockId: string) => Simpler | undefined };
+  /** Where the reader is: the block to start from. */
+  focus: () => string | null;
 };
 
 export const ReaderContext = createContext<ReaderApi | null>(null);

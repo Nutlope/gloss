@@ -67,7 +67,7 @@ async function stream(ix: DocIndex, glossId: string, modelKey: ModelKey) {
         model: modelKey,
         length: st.settings.length,
         doc: docPayload(ix, g.anchor?.start.b ?? g.at),
-        thread: { action: g.action, quote: g.anchor?.quote, from, to, at, question: g.question },
+        thread: { action: g.action, quote: g.anchor?.quote, from, to, at, question: g.question, view: g.anchor?.view },
         history,
         search: st.settings.search,
       }),

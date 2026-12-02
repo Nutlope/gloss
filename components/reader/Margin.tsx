@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { anchorToRange, blockEl } from "@/lib/anchor";
 import { MARKERS } from "@/lib/settings";
 import { useStore, type Gloss, type Highlight } from "@/lib/store";
@@ -22,20 +22,20 @@ const gapAfter = (a: Item, b: Item) => (a.mini && b.mini ? GAP_MINI : GAP);
  * anchor; the rest stack away from it in both directions without overlapping,
  * the way comments settle in a well-made editor.
  */
-function place(items: Item[], activeId: string | null): Record<string, number> {
-  const tops: number[] = items.map((it) => it.desired);
+function place(items: Item[], activeId: string | null, floor = 0): Record<string, number> {
+  const tops: number[] = items.map((it) => Math.max(floor, it.desired));
   const ai = activeId ? items.findIndex((it) => it.id === activeId) : -1;
   const forward = (from: number) => {
     for (let i = Math.max(1, from); i < items.length; i++) tops[i] = Math.max(tops[i], tops[i - 1] + items[i - 1].h + gapAfter(items[i - 1], items[i]));
   };
   if (ai < 0) {
-    tops[0] = Math.max(0, tops[0] ?? 0);
+    tops[0] = Math.max(floor, tops[0] ?? 0);
     forward(1);
   } else {
     forward(ai + 1);
     for (let i = ai - 1; i >= 0; i--) tops[i] = Math.min(tops[i], tops[i + 1] - gapAfter(items[i], items[i + 1]) - items[i].h);
-    if (tops[0] < 0) {
-      tops[0] = 0;
+    if (tops[0] < floor) {
+      tops[0] = floor;
       forward(1);
     }
   }
@@ -54,14 +54,18 @@ export function Margin({
   articleEl,
   gutter,
   onOpenNote,
+  lead: top,
 }: {
   glosses: Gloss[];
   notes: Highlight[];
   articleEl: HTMLElement | null;
   gutter: number;
   onOpenNote: (h: Highlight) => void;
+  /** Something that sits at the top of the margin, beside the title (the plain-words card); notes keep below it. */
+  lead?: ReactNode;
 }) {
   const colRef = useRef<HTMLDivElement>(null);
+  const leadRef = useRef<HTMLDivElement>(null);
   const cards = useRef(new Map<string, HTMLElement>());
   const activeGloss = useStore((s) => s.activeGloss);
   const activeHighlight = useStore((s) => s.activeHighlight);
@@ -116,7 +120,8 @@ export function Margin({
       it.mini = it.id !== active && !isNote.has(it.id) && (near(i - 1) || near(i + 1));
       mini[it.id] = it.mini;
     });
-    const tops = place(items, active);
+    const floor = leadRef.current ? leadRef.current.offsetHeight + 28 : 0;
+    const tops = place(items, active, floor);
     const anchors: Record<string, number> = {};
     let height = 0;
     for (const it of items) {
@@ -124,7 +129,7 @@ export function Margin({
       height = Math.max(height, tops[it.id] + it.h);
     }
     const firstPara = articleEl?.querySelector("[data-n]")?.getBoundingClientRect();
-    const hintTop = firstPara ? Math.max(0, firstPara.top - base) : 0;
+    const hintTop = Math.max(floor, firstPara ? Math.max(0, firstPara.top - base) : 0);
     setLayout((prev) => {
       const same =
         prev.height === height &&
@@ -147,6 +152,7 @@ export function Margin({
 
   useEffect(() => {
     const ro = new ResizeObserver(schedule);
+    if (leadRef.current) ro.observe(leadRef.current);
     if (articleEl) {
       ro.observe(articleEl);
       if (articleEl.parentElement) ro.observe(articleEl.parentElement);
@@ -159,12 +165,17 @@ export function Margin({
       window.removeEventListener("resize", schedule);
       cancelAnimationFrame(raf.current);
     };
-  }, [schedule, articleEl, glosses, notes]);
+  }, [schedule, articleEl, glosses, notes, top]);
 
   const lead = [active, hover && hover !== active ? hover : null].filter((x): x is string => Boolean(x && layout.tops[x] !== undefined));
 
   return (
     <div ref={colRef} className="relative" style={{ minHeight: layout.height + 40 }}>
+      {top && (
+        <div ref={leadRef} className="absolute inset-x-0 top-0 z-[2]">
+          {top}
+        </div>
+      )}
       {glosses.length === 0 && notes.length === 0 && <EmptyMargin top={layout.hintTop} />}
 
       <svg className="pointer-events-none absolute top-0 overflow-visible" style={{ left: -gutter, width: gutter, height: Math.max(1, layout.height) }} aria-hidden>

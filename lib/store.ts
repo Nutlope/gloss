@@ -8,7 +8,11 @@ import { DEFAULT_SETTINGS, SETTINGS_KEY, type Marker, type Settings } from "./se
 
 /** A point in the text: block id and a character offset into its plain text. */
 export type Point = { b: string; o: number };
-export type Anchor = { start: Point; end: Point; quote: string };
+/**
+ * `view`: made on a simpler version of the text, so its offsets count that
+ * version's words. It is marked only while that version is showing.
+ */
+export type Anchor = { start: Point; end: Point; quote: string; view?: "plain" | "five" };
 
 export type Turn = {
   role: "user" | "assistant";

@@ -32,6 +32,8 @@ const KEYS: [string, string][] = [
   ["Enter", "Ask about the current paragraph"],
   ["[  ]", "Previous and next gloss"],
   ["B", "Gloss this text"],
+  ["E", "Explain it simply, or back to as written"],
+  ["W", "Underline hard words"],
   ["N", "Notebook"],
   ["F", "Focus mode"],
   ["Esc", "Close or step back"],
