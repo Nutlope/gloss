@@ -1,6 +1,5 @@
 "use client";
 
-import { useAuth } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { TopBar } from "@/components/ui/TopBar";
@@ -11,6 +10,7 @@ import { normalizeUrl } from "@/lib/links";
 import { SAMPLES } from "@/lib/samples";
 import { applySettings } from "@/lib/settings";
 import { useStore } from "@/lib/store";
+import { ExtensionChip } from "./ExtensionChip";
 import { Hero } from "./Hero";
 import { HomeBelow } from "./HomeBelow";
 import { ImportBar, type Busy } from "./ImportBar";
@@ -19,11 +19,8 @@ import { LibraryLine, type Saved } from "./LibraryLine";
 import { ShelfSheet, type ShelfItem } from "./ShelfSheet";
 
 /** One screen: a headline that shows what it does, a place to paste, and your shelf. */
-export function Landing({ signedIn: signedInAtLoad = false }: { signedIn?: boolean }) {
+export function Landing() {
   const router = useRouter();
-  // Known on the server at load, so a signed-in reader never sees the demo flash; then live, for a sign-in from this page.
-  const { isLoaded, isSignedIn } = useAuth();
-  const signedIn = isLoaded ? Boolean(isSignedIn) : signedInAtLoad;
   const hydrate = useStore((s) => s.hydrate);
   const hydrated = useStore((s) => s.hydrated);
   const library = useStore((s) => s.library);
@@ -246,8 +243,8 @@ export function Landing({ signedIn: signedInAtLoad = false }: { signedIn?: boole
 
       {/* One screen: the headline and the link bar centred in the room above, and the desk at the foot. */}
       <main className="relative flex flex-1 flex-col pb-[clamp(20px,4vh,44px)]">
-        <div className="flex flex-1 flex-col justify-center pb-[clamp(16px,3vh,36px)] pt-[clamp(28px,8vh,96px)]">
-          <Hero>
+        <div className="flex flex-1 flex-col justify-center pb-[clamp(16px,3vh,36px)] pt-[clamp(16px,5vh,96px)]">
+          <Hero above={<ExtensionChip />}>
             <ImportBar
               ref={inputRef}
               url={url}
@@ -263,7 +260,7 @@ export function Landing({ signedIn: signedInAtLoad = false }: { signedIn?: boole
             <LibraryLine saved={saved} />
           </Hero>
         </div>
-        <HomeBelow signedIn={signedIn} />
+        <HomeBelow />
       </main>
 
       <ShelfSheet

@@ -329,7 +329,9 @@ kbd,
 
 @media (min-width: 1080px) {
   .reader-grid {
-    grid-template-columns: 56px minmax(0, var(--m)) 52px 300px;
+    --gut: 52px;
+    --mw: 300px;
+    grid-template-columns: 56px minmax(0, var(--m)) var(--gut) var(--mw);
   }
   .reader-grid > .rg-gutter,
   .reader-grid > .rg-margin {
@@ -339,7 +341,9 @@ kbd,
 
 @media (min-width: 1260px) {
   .reader-grid {
-    grid-template-columns: 28px 76px minmax(0, var(--m)) 64px 340px;
+    --gut: 64px;
+    --mw: 340px;
+    grid-template-columns: 28px 76px minmax(0, var(--m)) var(--gut) var(--mw);
   }
   .reader-grid > .rg-rail {
     display: block;
@@ -1243,6 +1247,55 @@ mark.key .cite {
   color: var(--ink-2);
 }
 
+/* Above the headline: the one new thing, as a quiet pill. Its room is kept, so nothing moves. */
+.hero-chip-slot {
+  display: flex;
+  height: 30px;
+  margin-bottom: clamp(18px, 3.4vh, 30px);
+}
+
+.hero-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 12px 0 4px;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-2);
+  background: color-mix(in oklab, var(--bg-raised) 70%, transparent);
+  box-shadow: inset 0 0 0 1px var(--rule);
+  animation: rise 0.6s 0.15s var(--ease-out) both;
+  transition:
+    color 0.15s,
+    box-shadow 0.15s;
+}
+
+.hero-chip:hover {
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--rule-strong);
+}
+
+.hero-chip-new {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 1px 8px 0;
+  border-radius: 99px;
+  font-size: 11.5px;
+  color: var(--rubric-text);
+  background: var(--rubric-wash);
+}
+
+.hero-chip-go {
+  transition: transform 0.2s var(--ease-out);
+}
+
+.hero-chip:hover .hero-chip-go {
+  transform: translateX(2px);
+}
+
 /* "any line", marked the way a reader marks: the wash draws across, then the
    pen underlines it. From above the ascenders to just under the descenders. */
 .hero-mark {
@@ -1416,7 +1469,7 @@ mark.key .cite {
   padding: 0 24px;
 }
 .desk.is-holding {
-  height: 198px;
+  height: 164px;
 }
 .desk-head {
   display: flex;
@@ -1815,7 +1868,7 @@ a.desk-tile:focus-visible {
   display: block;
   max-width: 100%;
   height: auto;
-  max-height: 72vh;
+  max-height: 80vh;
   margin: 0 auto;
   border-radius: 6px;
   opacity: 0;
@@ -1829,6 +1882,89 @@ a.desk-tile:focus-visible {
 [data-theme="night"] .prose-read .fig-img,
 [data-theme="ink"] .prose-read .fig-img {
   filter: brightness(0.9);
+}
+
+/* A picture's frame: the same whether it stands in the column or beside it. */
+.prose-read .fig-wrap,
+.prose-read .fig-in,
+.prose-read .fig-frame {
+  display: block;
+}
+
+/* Narrower than the column: set on a mat the column's width, so it is framed rather than adrift. */
+.prose-read .blk[data-fit="mat"]:not(.is-aside) .fig-frame {
+  padding: clamp(14px, 3.6%, 28px);
+  border-radius: 12px;
+  background: var(--bg-sunk);
+}
+
+.prose-read .blk[data-fit="mat"]:not(.is-aside) .fig-img {
+  max-height: calc(80vh - 56px);
+  border-radius: 4px;
+}
+
+/* Beside the text: the picture leaves the column (its block keeps its place, at no height) and is
+   set in the margin by the margin's layout, which writes --dy and --track. It stays in view while
+   its part of the text is read, then gives way. */
+@media (min-width: 1080px) {
+  .prose-read .blk.is-aside {
+    position: relative;
+    height: 0;
+    margin: 0;
+  }
+
+  .prose-read .blk.is-aside > .fig-wrap {
+    position: absolute;
+    z-index: 3;
+    top: var(--dy, 0px);
+    left: calc(100% + var(--gut));
+    width: var(--mw);
+    height: var(--track, auto);
+    pointer-events: none;
+  }
+
+  .prose-read .blk.is-aside .fig-in {
+    position: sticky;
+    top: calc(var(--topbar-h) + 20px);
+    pointer-events: auto;
+    opacity: 0;
+    transform: translateY(22px) scale(0.985);
+    filter: blur(6px);
+    transition:
+      opacity 0.7s var(--ease-out),
+      transform 0.9s var(--ease-out),
+      filter 0.7s var(--ease-out);
+  }
+
+  .prose-read .blk.is-aside[data-seen] .fig-in {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+
+  .prose-read .blk.is-aside .fig-img {
+    width: auto;
+    max-width: 100%;
+    max-height: none;
+    margin: 0;
+    border-radius: 8px;
+  }
+
+  .prose-read .blk.is-aside[data-type="figure"] .blk-text {
+    margin-top: 0.65em;
+    font-size: 12.5px;
+    line-height: 1.45;
+    text-align: left;
+    text-wrap: pretty;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prose-read .blk.is-aside .fig-in {
+    transform: none;
+    filter: none;
+    transition: opacity 0.3s;
+  }
 }
 
 .prose-read .blk[data-type="figure"] .blk-text {
@@ -2058,17 +2194,127 @@ a.desk-tile:focus-visible {
   text-decoration-color: transparent;
 }
 
-/* The plain-words card: the level switch, what the text is about, and the words to know. */
-.primer {
-  padding: 15px 16px 17px;
-  border: 1px solid var(--rule);
-  border-radius: 16px;
-  background: color-mix(in oklab, var(--bg-raised) 72%, transparent);
+/* ---------- the reading level ---------- */
+
+/* The dial: three stops on one track. The thumb slides between them, and once
+   the text is rewritten it takes the pen's colour, like the rewritten words. */
+.dial {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto auto auto;
+  padding: 3px;
+  border-radius: 13px;
+  background: var(--bg-sunk);
+}
+
+.dial-thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 0;
+  border-radius: 10px;
+  background: var(--bg-pill);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.08),
+    0 0 0 0.5px rgb(0 0 0 / 0.05);
+  transition:
+    transform 0.42s var(--ease-spring),
+    width 0.32s var(--ease-out),
+    background-color 0.3s;
+}
+
+.dial-opt {
+  position: relative;
+  z-index: 1;
+  height: 30px;
+  padding: 1px 10px 0;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--ink-3);
+  transition: color 0.25s;
+}
+
+.dial-opt:hover {
+  color: var(--ink);
+}
+
+.dial-opt[aria-checked="true"] {
+  color: var(--ink);
+}
+
+.dial.is-simple .dial-opt[aria-checked="true"] {
+  color: var(--rubric-text);
+}
+
+.dial.is-simple .dial-thumb {
+  background: color-mix(in oklab, var(--bg-pill) 86%, var(--rubric));
+}
+
+/* Pips beside the bar's button: where the dial stands, the lit one stretched. */
+.pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.pips > span {
+  width: 4px;
+  height: 4px;
+  border-radius: 99px;
+  background: currentColor;
+  opacity: 0.32;
+  transition:
+    width 0.35s var(--ease-spring),
+    opacity 0.25s;
+}
+
+.pips > span.is-on {
+  width: 11px;
+  opacity: 1;
+}
+
+/* The card in the margin: the dial on top, then the gist and the words to know.
+   No frame of its own beyond a hairline, so it reads as part of the margin. */
+.eli5 {
+  padding: 5px 5px 18px;
+  border-radius: 18px;
+  background: color-mix(in oklab, var(--bg-raised) 62%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--rule) 85%, transparent);
   animation: rise 0.55s var(--ease-out) both;
 }
 
-.primer-gist {
-  margin-top: 14px;
+/* In the card the dial fills the width, each stop as wide as its name needs. */
+.eli5 .dial {
+  grid-template-columns: 0.86fr 1.18fr 1fr;
+}
+
+.eli5 .dial-opt {
+  padding-inline: 0;
+}
+
+.eli5-hint {
+  margin: 9px 12px 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--ink-3);
+  animation: fade 0.35s var(--ease-out);
+}
+
+.eli5-body {
+  padding: 0 12px;
+}
+
+.eli5-label {
+  margin-top: 20px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+
+.eli5-gist {
+  margin-top: 6px;
   font-family: var(--font-serif);
   font-size: 16px;
   line-height: 1.56;
@@ -2077,45 +2323,168 @@ a.desk-tile:focus-visible {
   font-variation-settings: "opsz" 18;
 }
 
-.primer.is-inline .primer-gist {
+.eli5.is-inline .eli5-gist {
   font-size: 17px;
 }
 
-.primer-term {
-  display: block;
-  width: 100%;
-  text-align: left;
-  font-size: 13.5px;
-  line-height: 1.45;
-  border-radius: 6px;
+.eli5-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.eli5-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--ink-3);
   transition: color 0.15s;
 }
 
-.primer-term > span:first-child {
+.eli5-switch:hover {
+  color: var(--ink);
+}
+
+.eli5-switch-track {
+  position: relative;
+  width: 24px;
+  height: 14px;
+  border-radius: 99px;
+  background: var(--rule-strong);
+  transition: background-color 0.2s;
+}
+
+.eli5-switch-track > span {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 99px;
+  background: var(--bg-pill);
+  box-shadow: 0 1px 1px rgb(0 0 0 / 0.15);
+  transition: transform 0.25s var(--ease-spring);
+}
+
+.eli5-switch[aria-checked="true"] .eli5-switch-track {
+  background: var(--rubric);
+}
+
+.eli5-switch[aria-checked="true"] .eli5-switch-track > span {
+  transform: translateX(10px);
+}
+
+.eli5-terms {
+  display: grid;
+  gap: 13px;
+  margin-top: 11px;
+}
+
+.eli5-terms > li {
+  animation: rise 0.45s var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 35ms);
+}
+
+.eli5-term {
+  display: block;
+  width: 100%;
+  text-align: left;
+}
+
+.eli5-term-word {
+  font-family: var(--font-serif);
+  font-size: 15.5px;
+  line-height: 1.3;
+  color: var(--ink);
+  font-variation-settings: "opsz" 18;
   text-decoration-line: underline;
   text-decoration-style: dotted;
-  text-decoration-color: color-mix(in oklab, var(--rubric) 60%, transparent);
-  text-decoration-thickness: 1.4px;
-  text-underline-offset: 0.22em;
-}
-
-.primer-term:hover > span:first-child {
-  color: var(--rubric-text);
-  text-decoration-style: solid;
-}
-
-/* The level switch: the thumb slides between As written, Plain and Like I'm 5. */
-.levels-thumb {
-  position: absolute;
-  top: 3px;
-  bottom: 3px;
-  left: 3px;
-  border-radius: 8px;
-  background: var(--bg-pill);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.1), 0 0 0 0.5px rgb(0 0 0 / 0.04);
+  text-decoration-color: color-mix(in oklab, var(--rubric) 55%, transparent);
+  text-decoration-thickness: 1.3px;
+  text-underline-offset: 0.24em;
   transition:
-    transform 0.38s var(--ease-spring),
-    width 0.3s var(--ease-out);
+    color 0.15s,
+    text-decoration-color 0.15s;
+}
+
+.eli5-term:hover .eli5-term-word {
+  color: var(--rubric-text);
+  text-decoration-color: var(--rubric);
+}
+
+.eli5-term-def {
+  display: block;
+  margin-top: 3px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink-3);
+  text-wrap: pretty;
+}
+
+.eli5-more {
+  margin-top: 13px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink-3);
+  transition: color 0.15s;
+}
+
+.eli5-more:hover {
+  color: var(--ink);
+}
+
+/* After E, the dial shows for a moment above the question box. */
+.level-hud {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  left: 50%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--lens-bg);
+  color: var(--lens-mute);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  box-shadow: var(--shadow-pop);
+  opacity: 0;
+  transform: translate(-50%, 6px) scale(0.97);
+  transition:
+    opacity 0.28s var(--ease-out),
+    transform 0.35s var(--ease-out);
+  pointer-events: none;
+}
+
+.level-hud.is-on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.level-hud > span:not(.level-hud-thumb):not(.sr-only) {
+  position: relative;
+  z-index: 1;
+  padding: 7px 14px 6px;
+  text-align: center;
+  transition: color 0.25s;
+}
+
+.level-hud > span.is-at {
+  color: var(--lens-fg);
+}
+
+.level-hud-thumb {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc((100% - 8px) / 3);
+  border-radius: 10px;
+  background: var(--lens-hover);
+  transition: transform 0.42s var(--ease-spring);
 }
 
 /* Beside the question box while a simpler version shows: say so, and flip back in one click. */
@@ -2399,263 +2768,490 @@ a.desk-tile:focus-visible {
   }
 }
 
-/* ---------------- the extension page ---------------- */
+/* ---------------- the extension page ----------------
+   One screen on a computer: the words and the button on the left, the
+   rewrite working in a browser window on the right. Phones stack them. */
+
 .ext-main {
-  width: 100%;
-  max-width: 1180px;
-  margin: 0 auto;
-  padding: clamp(28px, 7vh, 88px) clamp(20px, 4vw, 48px) 64px;
-}
-.ext-hero {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
-  gap: clamp(36px, 6vw, 84px);
+  flex: 1;
+  grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
   align-items: center;
+  gap: clamp(40px, 5.5vw, 88px);
+  width: 100%;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: clamp(12px, 3vh, 40px) clamp(20px, 4vw, 48px) clamp(16px, 4vh, 48px);
 }
-@media (max-width: 900px) {
-  .ext-hero {
+
+@media (max-width: 960px) {
+  .ext-main {
     grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+    align-items: start;
+    padding-top: 28px;
   }
 }
+
 .ext-kicker {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 9px;
-  font-size: 14px;
+  gap: 8px;
+  font-size: 13.5px;
   font-weight: 500;
   color: var(--ink-3);
   animation: rise 0.6s var(--ease-out) both;
 }
+
 .ext-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 99px;
   background: var(--rubric);
 }
+
 .ext-title {
   margin-top: 18px;
   font-family: var(--font-serif);
-  font-size: clamp(2.4rem, min(4.6vw, 7vh), 3.9rem);
+  font-size: clamp(2.5rem, min(4.6vw, 7.6vh), 4.1rem);
+  font-weight: 360;
   line-height: 1.02;
-  font-weight: 350;
   letter-spacing: -0.03em;
-  font-variation-settings: "opsz" 72;
   color: var(--ink);
   text-wrap: balance;
-  animation: rise 0.7s var(--ease-out) 0.05s both;
+  font-variation-settings: "opsz" 72;
+  animation: rise 0.6s 0.05s var(--ease-out) both;
 }
+
 .ext-lede {
-  margin-top: 20px;
-  max-width: 34rem;
+  max-width: 30rem;
+  margin-top: 22px;
   font-size: 17px;
   line-height: 1.6;
   color: var(--ink-2);
   text-wrap: pretty;
-  animation: rise 0.7s var(--ease-out) 0.1s both;
+  animation: rise 0.6s 0.1s var(--ease-out) both;
 }
+
 .ext-kbd {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
   padding: 0 7px;
-  border: 1px solid var(--rule-strong);
-  border-bottom-width: 2px;
+  margin: 0 1px;
   border-radius: 7px;
-  background: var(--bg-raised);
-  font: inherit;
-  font-size: 0.86em;
-  line-height: 1.55;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
   color: var(--ink);
-  white-space: nowrap;
+  background: var(--bg-raised);
+  box-shadow:
+    inset 0 0 0 1px var(--rule-strong),
+    0 1.5px 0 var(--rule-strong);
+  vertical-align: 1px;
 }
+
 .ext-cta {
-  margin-top: 30px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px 18px;
-  animation: rise 0.7s var(--ease-out) 0.15s both;
+  gap: 8px 18px;
+  margin-top: 30px;
+  animation: rise 0.6s 0.15s var(--ease-out) both;
 }
+
 .ext-btn {
   display: inline-flex;
   align-items: center;
   gap: 9px;
   height: 48px;
   padding: 0 22px;
-  border-radius: 999px;
-  background: var(--ink);
-  color: var(--bg);
-  font-size: 15.5px;
+  border-radius: 99px;
+  font-size: 15px;
   font-weight: 500;
-  transition: transform 0.2s var(--ease-out), box-shadow 0.2s;
-  box-shadow: 0 1px 1px rgb(0 0 0 / 0.08), 0 10px 24px -12px rgb(0 0 0 / 0.45);
-}
-.ext-btn:hover {
-  transform: translateY(-1px);
-}
-.ext-btn:active {
-  transform: translateY(0) scale(0.99);
-}
-.ext-note {
-  font-size: 14px;
-  color: var(--ink-3);
+  color: var(--bg);
+  background: var(--ink);
+  box-shadow: 0 8px 24px -12px rgb(0 0 0 / 0.4);
+  transition:
+    transform 0.15s,
+    opacity 0.15s;
 }
 
-.ext-demoside {
-  animation: rise 0.8s var(--ease-out) 0.12s both;
+.ext-btn:hover {
+  opacity: 0.92;
 }
-.ext-demo {
-  position: relative;
-  border: 1px solid var(--rule);
-  border-radius: 20px;
-  background: var(--bg-raised);
-  box-shadow: var(--shadow-card);
+
+.ext-btn:active {
+  transform: scale(0.97);
 }
-.ext-demo-bar {
+
+.ext-how {
+  font-size: 14px;
+  color: var(--ink-3);
+  text-decoration: underline;
+  text-decoration-color: var(--rule-strong);
+  text-underline-offset: 4px;
+  transition: color 0.15s;
+}
+
+.ext-how:hover {
+  color: var(--ink);
+}
+
+.ext-note {
+  margin-top: 16px;
+  font-size: 13.5px;
+  color: var(--ink-3);
+  animation: rise 0.6s 0.2s var(--ease-out) both;
+}
+
+/* The zip's three steps, once it is downloaded. */
+.ext-steps {
+  display: grid;
+  gap: 10px;
+  margin-top: 22px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.ext-steps > li {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  align-items: baseline;
   gap: 12px;
-  padding: 12px 12px 12px 20px;
-  border-bottom: 1px solid var(--rule);
+  animation: rise 0.45s var(--ease-out) both;
 }
-.ext-demo-site {
+
+.ext-steps > li:nth-child(2) {
+  animation-delay: 70ms;
+}
+
+.ext-steps > li:nth-child(3) {
+  animation-delay: 140ms;
+}
+
+.ext-n {
+  display: inline-grid;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  border-radius: 99px;
+  font-family: var(--font-serif);
   font-size: 13px;
+  color: var(--rubric-text);
+  background: var(--rubric-wash);
+  transform: translateY(1px);
+}
+
+.ext-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 7px;
+  font-size: 13px;
+  color: var(--ink);
+  background: var(--bg-sunk);
+  transition: background-color 0.15s;
+}
+
+.ext-copy:hover {
+  background: var(--rule);
+}
+
+.ext-privacy {
+  padding: 0 24px max(18px, env(safe-area-inset-bottom));
+  text-align: center;
+  font-size: 12.5px;
   color: var(--ink-4);
 }
-.ext-demo-page {
-  padding: 26px clamp(20px, 3vw, 34px) 30px;
+
+/* The demo: a browser window with a technical page in it, and Gloss's dial floating over the page. */
+.ext-window {
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--bg-raised);
+  box-shadow:
+    inset 0 0 0 1px var(--rule),
+    var(--shadow-pop);
+  animation: rise 0.7s 0.15s var(--ease-out) both;
 }
+
+.ext-window-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 40px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--rule);
+  background: color-mix(in oklab, var(--bg-sunk) 55%, var(--bg-raised));
+}
+
+.ext-lights {
+  display: flex;
+  gap: 6px;
+}
+
+.ext-lights > span {
+  width: 10px;
+  height: 10px;
+  border-radius: 99px;
+  background: var(--rule-strong);
+}
+
+.ext-url {
+  flex: 1;
+  min-width: 0;
+  max-width: 300px;
+  height: 24px;
+  margin: 0 auto;
+  padding: 4px 12px 0;
+  overflow: hidden;
+  border-radius: 8px;
+  font-size: 12px;
+  color: var(--ink-3);
+  text-align: center;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  background: var(--bg);
+}
+
+.ext-page {
+  position: relative;
+  padding: clamp(22px, 3.4vh, 34px) clamp(22px, 3vw, 38px) clamp(24px, 3.6vh, 36px);
+}
+
+.ext-dial {
+  width: max-content;
+  margin: 0 0 clamp(18px, 3vh, 28px) auto;
+  box-shadow: 0 6px 20px -12px rgb(0 0 0 / 0.35);
+}
+
+.ext-page-kicker {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--rubric-text);
+}
+
 .ext-demo-host {
   position: relative;
 }
+
 .ext-demo-host.is-simple::before {
   content: "";
   position: absolute;
   left: -14px;
   top: 0.35em;
   bottom: 0.35em;
-  width: 2px;
+  width: 1.5px;
   border-radius: 2px;
-  background: var(--rubric);
-  opacity: 0.5;
+  background: var(--rubric-line);
+  opacity: 0.6;
+  animation: grow-y 0.5s var(--ease-out);
 }
+
 .ext-demo-h {
+  margin-top: 8px;
   font-family: var(--font-serif);
-  font-size: 23px;
+  font-size: clamp(22px, 2.3vw, 27px);
+  font-weight: 400;
   line-height: 1.2;
-  font-weight: 450;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.012em;
   color: var(--ink);
-  font-variation-settings: "opsz" 28;
+  text-wrap: balance;
 }
+
 .ext-demo-p {
-  margin-top: 12px;
+  margin-top: 14px;
   font-family: var(--font-serif);
-  font-size: 17px;
+  font-size: clamp(16px, 1.35vw, 17.5px);
   line-height: 1.62;
   color: var(--ink);
-  font-variation-settings: "opsz" 18;
   text-wrap: pretty;
+  font-variation-settings: "opsz" 18;
 }
+
 .ext-demo-ghost {
-  margin-top: 18px;
   display: grid;
   gap: 11px;
+  margin-top: 22px;
 }
+
 .ext-demo-ghost > span {
-  height: 11px;
-  border-radius: 6px;
+  height: 9px;
+  border-radius: 99px;
   background: var(--bg-sunk);
 }
+
 .ext-demo-card {
   position: absolute;
   z-index: 5;
-  width: 280px;
+  width: 260px;
   padding: 14px 16px;
-  --origin: top center;
-}
-.ext-demo-hint {
-  margin-top: 14px;
-  text-align: center;
-  font-size: 13.5px;
-  color: var(--ink-3);
 }
 
-.ext-steps {
-  margin-top: clamp(48px, 9vh, 96px);
-  padding-top: 32px;
-  border-top: 1px solid var(--rule);
-}
-.ext-h2 {
-  font-family: var(--font-serif);
-  font-size: 26px;
-  line-height: 1.2;
-  font-weight: 400;
-  letter-spacing: -0.01em;
-  color: var(--ink);
-}
-.ext-steps ol {
-  margin-top: 20px;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-  list-style: none;
-}
-@media (max-width: 760px) {
-  .ext-steps ol {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-.ext-steps li {
-  padding: 18px 18px 20px;
-  border: 1px solid var(--rule);
-  border-radius: 16px;
-  background: color-mix(in oklab, var(--bg-raised) 70%, transparent);
-  font-size: 14.5px;
-  line-height: 1.55;
-  color: var(--ink-2);
-}
-.ext-steps b {
-  font-weight: 500;
-  color: var(--ink);
-}
-.ext-n {
-  display: block;
-  margin-bottom: 10px;
-  font-family: var(--font-serif);
-  font-size: 22px;
-  line-height: 1;
-  color: var(--rubric-text);
-}
-.ext-copy {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0 2px;
-  padding: 0 8px;
-  border-radius: 7px;
-  background: var(--bg-sunk);
-  color: var(--ink);
-  font-size: 13.5px;
-  line-height: 1.6;
-  vertical-align: 1px;
-  transition: background-color 0.15s;
-}
-.ext-copy:hover {
-  background: var(--rule);
-}
-.ext-privacy {
-  margin-top: 40px;
-  max-width: 40rem;
-  font-size: 14px;
-  line-height: 1.55;
-  color: var(--ink-3);
-}
 @media (max-width: 520px) {
-  .ext-demo-site {
+  .ext-url {
     display: none;
   }
-  .ext-demo-bar {
-    justify-content: center;
-    padding-left: 12px;
+  .ext-dial {
+    width: auto;
+  }
+  .ext-dial .dial-opt {
+    padding-inline: 6px;
+    font-size: 12px;
+  }
+}
+
+/* ==========================================================================
+   The corner dock, the key and the sign-in pill.
+   ========================================================================== */
+
+/* Settings kept small in the bottom right corner, stacked so they keep clear of the margin's notes.
+   A faint capsule, so the page can pass beneath it. */
+.dock {
+  position: fixed;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  z-index: 41;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 3px;
+  border-radius: 99px;
+  background: color-mix(in oklab, var(--bg) 78%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--rule) 80%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  animation: fade 0.6s 0.3s var(--ease-out) both;
+  transition: opacity 0.25s var(--ease-out);
+}
+
+/* Where the margin runs close to the window's edge, the page keeps the dock's width clear beside it. */
+@media (min-width: 1080px) and (max-width: 1199px) {
+  .reader-main {
+    padding-right: 64px;
+  }
+}
+
+.nb-open .dock {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* The key: a thin ring of today's free use around it, or lit with the reader's own key. */
+.key-glyph {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+}
+
+.key-ring {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+
+.key-ring circle {
+  fill: none;
+  stroke-width: 1.5;
+}
+
+.key-ring-track {
+  stroke: color-mix(in oklab, var(--rule-strong) 70%, transparent);
+}
+
+.key-ring-fill {
+  stroke: var(--ink-3);
+  stroke-linecap: round;
+  transition:
+    stroke-dasharray 0.7s var(--ease-out),
+    stroke 0.3s;
+}
+
+.key-glyph.is-low .key-ring-fill,
+.key-glyph.is-out .key-ring-fill {
+  stroke: var(--rubric);
+}
+
+.key-glyph.is-out {
+  color: var(--rubric-text);
+}
+
+.key-glyph.is-own {
+  color: var(--rubric-text);
+}
+
+.key-glyph.is-own::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border-radius: 99px;
+  background: radial-gradient(circle, color-mix(in oklab, var(--rubric) 30%, transparent) 0%, transparent 70%);
+  animation: key-lit 3.6s ease-in-out infinite;
+}
+
+.key-glyph.is-own > svg {
+  position: relative;
+  filter: drop-shadow(0 0 3px color-mix(in oklab, var(--rubric) 60%, transparent));
+}
+
+@keyframes key-lit {
+  50% {
+    opacity: 0.5;
+    transform: scale(0.86);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .key-glyph.is-own::before {
+    animation: none;
+  }
+}
+
+/* Sign in: a hairline pill, one step above the bar's plain words and well short of a button that shouts. */
+.sign-in {
+  display: inline-flex;
+  height: 32px;
+  align-items: center;
+  padding: 0 14px;
+  border-radius: 99px;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--rule-strong);
+  transition:
+    background-color 0.15s,
+    box-shadow 0.15s,
+    transform 0.15s;
+}
+
+.sign-in:hover {
+  background: var(--bg-sunk);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--rule-strong) 60%, var(--ink-4));
+}
+
+.sign-in:active {
+  transform: scale(0.96);
+}
+
+.sign-in.is-compact {
+  width: 32px;
+  padding: 0;
+  justify-content: center;
+  color: var(--ink-2);
+}
+
+@media (max-width: 379px) {
+  .pips {
+    display: none;
   }
 }

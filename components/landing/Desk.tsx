@@ -7,7 +7,7 @@ import { ArrowRight } from "lucide-react";
 /**
  * The desk at the foot of the landing: one frame, the same size whatever is
  * on it, so the page never jumps between visits. A line to name it, three
- * tiles (or one wide one), and a quiet line under them.
+ * tiles (or one wide one), and a quiet line under them when there is one.
  */
 export function Desk({ label, aside, foot, children }: { label: ReactNode; aside?: ReactNode; foot?: ReactNode; children: ReactNode }) {
   return (
@@ -17,7 +17,7 @@ export function Desk({ label, aside, foot, children }: { label: ReactNode; aside
         {aside && <div className="desk-aside">{aside}</div>}
       </header>
       {children}
-      <p className="desk-foot">{foot}</p>
+      {foot && <p className="desk-foot">{foot}</p>}
     </section>
   );
 }

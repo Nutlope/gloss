@@ -2,62 +2,76 @@
 
 import { Show, SignInButton } from "@clerk/nextjs";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowUpRight, Feather, MessageCirclePlus, RotateCcw } from "lucide-react";
+import { ArrowUpRight, Feather, MessageCirclePlus, RotateCcw, X } from "lucide-react";
 import { openKeyMenu, startGloss } from "@/lib/ask";
-import { LEVELS, levelLabel, type Level, type Term } from "@/lib/simple";
-import { flipLevel, retryLevel, retryPrimer, setLevel, setWords, useSimple, useSimpleEntry } from "@/lib/simplify";
+import { LEVELS, levelHint, levelLabel, nextLevel, type Level, type Term } from "@/lib/simple";
+import { retryLevel, retryPrimer, setLevel, setWords, stepLevel, useSimple, useSimpleEntry } from "@/lib/simplify";
+import { morph, prefersReduced, type Morphing } from "@/lib/morph";
 import { barBtn } from "@/components/ui/Popover";
 import { useExtensionInstalled } from "@/lib/extension";
 import { useReader } from "./context";
 
-/* ---------------- the top bar's switch ---------------- */
+const pen = () => getComputedStyle(document.documentElement).getPropertyValue("--rubric").trim() || "#c1401b";
 
-/** On and off for explaining the text simply. The card in the margin holds the finer choices. */
+/* ---------------- the top bar's button ---------------- */
+
+/** Where the dial stands: three pips, the lit one stretched. */
+function Pips({ level }: { level: Level }) {
+  const at = LEVELS.findIndex((l) => l.key === level);
+  return (
+    <span className="pips" aria-hidden>
+      {LEVELS.map((l, i) => (
+        <span key={l.key} className={i === at ? "is-on" : ""} />
+      ))}
+    </span>
+  );
+}
+
+/** One press, one stop simpler, round to the original again. The pips show where it stands. */
 export function SimpleButton() {
   const { ix, focus } = useReader();
-  const e = useSimpleEntry(ix.article.id);
-  const on = e.level !== "original";
+  const level = useSimpleEntry(ix.article.id).level;
+  const on = level !== "original";
+  const next = nextLevel(level);
   return (
     <button
       type="button"
-      className={`${barBtn} !px-3 ${on ? "bg-rubric-wash !text-rubric-text hover:!bg-rubric-wash-strong" : ""}`}
-      onClick={() => flipLevel(ix, focus)}
-      aria-pressed={on}
-      aria-label={on ? `Reading ${levelLabel(e.level)}. Show the text as written.` : "Explain this text simply"}
-      data-tip={on ? "Show it as written" : "Explain it simply"}
-      data-tip-hint={on ? undefined : "Rewrites the text in plain words, in place"}
+      className={`${barBtn} !gap-2 !px-3 max-sm:!gap-1.5 max-sm:!px-2.5 ${on ? "bg-rubric-wash !text-rubric-text hover:!bg-rubric-wash-strong" : ""}`}
+      onClick={() => stepLevel(ix, 1, focus)}
+      aria-label={`Reading level: ${levelLabel(level)}. Switch to ${levelLabel(next)}.`}
+      data-tip={next === "original" ? "Back to the original" : `Switch to ${levelLabel(next)}`}
+      data-tip-hint={next === "original" ? undefined : levelHint(next)}
       data-tip-kbd="E"
     >
-      <Feather size={16} strokeWidth={1.8} />
-      <span className="hidden sm:inline">{on ? levelLabel(e.level) : "Simple"}</span>
+      <Feather size={16} strokeWidth={1.8} aria-hidden />
+      <span className="hidden sm:inline">{on ? levelLabel(level) : "Simplify"}</span>
+      <Pips level={level} />
     </button>
   );
 }
 
-/* ---------------- the level, as a segmented control ---------------- */
+/* ---------------- the dial ---------------- */
 
-function Levels({ value, onChange, size = "md" }: { value: Level; onChange: (l: Level) => void; size?: "md" | "sm" }) {
+/** The three stops as one control. The thumb slides; once the text is rewritten it carries the pen. */
+function Dial({ value, onChange }: { value: Level; onChange: (l: Level) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const [thumb, setThumb] = useState<{ left: number; width: number } | null>(null);
   useLayoutEffect(() => {
-    const el = ref.current?.querySelector<HTMLElement>(`[data-level="${value}"]`);
-    if (el) setThumb({ left: el.offsetLeft, width: el.offsetWidth });
+    const measure = () => {
+      const el = ref.current?.querySelector<HTMLElement>(`[data-level="${value}"]`);
+      if (el) setThumb({ left: el.offsetLeft, width: el.offsetWidth });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    if (ref.current) ro.observe(ref.current);
+    return () => ro.disconnect();
   }, [value]);
   return (
-    <div ref={ref} role="radiogroup" aria-label="Reading level" className={`levels relative grid grid-cols-3 rounded-[11px] bg-sunk p-[3px] ${size === "sm" ? "text-[12px]" : "text-[12.5px]"}`}>
-      {thumb && <span aria-hidden className="levels-thumb" style={{ transform: `translateX(${thumb.left - 3}px)`, width: thumb.width }} />}
+    <div ref={ref} role="radiogroup" aria-label="Reading level" className={`dial ${value !== "original" ? "is-simple" : ""}`}>
+      {thumb && <span aria-hidden className="dial-thumb" style={{ transform: `translateX(${thumb.left}px)`, width: thumb.width }} />}
       {LEVELS.map((l) => (
-        <button
-          key={l.key}
-          type="button"
-          role="radio"
-          aria-checked={value === l.key}
-          data-level={l.key}
-          onClick={() => onChange(l.key)}
-          data-tip={l.hint}
-          className={`relative z-[1] inline-flex h-7 items-center justify-center whitespace-nowrap rounded-[8px] px-2 font-medium transition-colors duration-200 ${value === l.key ? "text-ink" : "text-ink-3 hover:text-ink"}`}
-        >
-          <span className="translate-y-px">{l.short}</span>
+        <button key={l.key} type="button" role="radio" aria-checked={value === l.key} data-level={l.key} onClick={() => onChange(l.key)} className="dial-opt">
+          {l.label}
         </button>
       ))}
     </div>
@@ -67,24 +81,55 @@ function Levels({ value, onChange, size = "md" }: { value: Level; onChange: (l: 
 function WordsSwitch() {
   const words = useSimple((s) => s.words);
   return (
-    <button type="button" role="switch" aria-checked={words} onClick={() => setWords(!words)} className="group flex items-center gap-2 text-[12.5px] text-ink-3 hover:text-ink" data-tip="Hover one to see what it means" data-tip-kbd="W">
-      <span className={`relative h-[18px] w-[30px] shrink-0 rounded-full transition-colors ${words ? "bg-[var(--rubric)]" : "bg-rule-strong"}`}>
-        <span className={`absolute left-[2px] top-[2px] size-[14px] rounded-full bg-raised shadow transition-transform duration-200 ${words ? "translate-x-3" : ""}`} />
+    <button type="button" role="switch" aria-checked={words} onClick={() => setWords(!words)} className="eli5-switch" data-tip={words ? "Hide the underlines" : "Underline them in the text"} data-tip-kbd="W">
+      Underline
+      <span className="eli5-switch-track" aria-hidden>
+        <span />
       </span>
-      Underline hard words
     </button>
   );
 }
 
-/* ---------------- the plain-words card ---------------- */
+/**
+ * A paragraph that re-sets itself when its words change, with the same morph
+ * as the text: the gist turns into its five-year-old telling in place.
+ */
+function MorphText({ text, className }: { text: string; className: string }) {
+  const host = useRef<HTMLDivElement>(null);
+  const live = useRef<HTMLParagraphElement>(null);
+  const prev = useRef<{ copy: HTMLElement; h: number; text: string } | null>(null);
+  const running = useRef<Morphing | null>(null);
+  useLayoutEffect(() => {
+    const h = host.current;
+    const l = live.current;
+    if (!h || !l) return;
+    const p = prev.current;
+    if (p && p.text !== text) {
+      running.current?.cancel();
+      running.current = morph(h, l, p.copy, p.h, { tint: pen(), reduced: prefersReduced() });
+    }
+    const copy = l.cloneNode(true) as HTMLElement;
+    copy.style.visibility = "";
+    prev.current = { copy, h: l.offsetHeight, text };
+  }, [text]);
+  useEffect(() => () => running.current?.cancel(), []);
+  return (
+    <div ref={host} className="relative">
+      <p ref={live} className={className}>
+        {text}
+      </p>
+    </div>
+  );
+}
 
-/** Words to know shown before "All N words": fewer under the byline, where they push the text down. */
-const SHOWN_TERMS = { margin: 6, inline: 4 };
+/* ---------------- the card ---------------- */
+
+/** Words to know shown before "Show all": fewer under the byline, where they push the text down. */
+const SHOWN_TERMS = { margin: 5, inline: 3 };
 
 /**
- * What the text is about in plain words, and the words to know before you
- * start, with the level switch on top. In the margin beside the title on a
- * wide screen, under the byline otherwise.
+ * The dial, what the text is about, and the words to know before you start.
+ * In the margin beside the title on a wide screen, under the byline otherwise.
  */
 export function PrimerCard({ variant, onTerm }: { variant: "margin" | "inline"; onTerm: (i: number) => void }) {
   const { ix, focus } = useReader();
@@ -94,59 +139,56 @@ export function PrimerCard({ variant, onTerm }: { variant: "margin" | "inline"; 
   const five = e.level === "five";
   const shown = SHOWN_TERMS[variant];
   return (
-    <section aria-label="In plain words" className={`primer ${variant === "inline" ? "is-inline" : ""}`}>
-      <div className="flex items-center gap-2">
-        <Feather size={14} className="text-rubric-text" aria-hidden />
-        <h2 className="text-[13px] font-medium text-ink">In plain words</h2>
+    <section aria-label="Reading level" className={`eli5 ${variant === "inline" ? "is-inline" : ""}`}>
+      <Dial value={e.level} onChange={(l) => setLevel(ix, l, focus)} />
+      <p key={e.level} className="eli5-hint">
+        {levelHint(e.level)}
+      </p>
+
+      <div className="eli5-body">
+        {(!p || p.status === "loading") && (
+          <div className="mt-5 space-y-2" aria-busy>
+            {[94, 88, 96, 58].map((w, i) => (
+              <div key={i} className="shimmer h-3.5" style={{ width: `${w}%`, animationDelay: `${i * 0.08}s` }} />
+            ))}
+            <p className="pt-1 text-[12px] text-ink-4">Reading it for you</p>
+          </div>
+        )}
+
+        {p?.status === "error" && <Trouble text={p.error} needKey={p.needKey} onRetry={() => retryPrimer(ix)} />}
+
+        {p?.status === "ready" && (
+          <>
+            <h3 className="eli5-label">The gist</h3>
+            <MorphText text={five ? p.data.five || p.data.gist : p.data.gist} className="eli5-gist" />
+            {p.data.terms.length > 0 && (
+              <>
+                <div className="eli5-row">
+                  <h3 className="eli5-label !mt-0">Words to know</h3>
+                  <WordsSwitch />
+                </div>
+                <ul key={five ? "five" : "plain"} className="eli5-terms">
+                  {(all ? p.data.terms : p.data.terms.slice(0, shown)).map((t, i) => (
+                    <li key={t.term} style={{ ["--i" as string]: Math.min(i, 8) }}>
+                      <button type="button" onClick={() => onTerm(i)} className="eli5-term" data-tip="Find it in the text">
+                        <span className="eli5-term-word">{t.term}</span>
+                        <span className="eli5-term-def">{five && t.five ? t.five : t.plain}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                {p.data.terms.length > shown && (
+                  <button type="button" onClick={() => setAll(!all)} className="eli5-more">
+                    {all ? "Show fewer" : `Show all ${p.data.terms.length}`}
+                  </button>
+                )}
+              </>
+            )}
+          </>
+        )}
+
+        {e.error && e.level !== "original" && <Trouble text={e.error.text} needKey={e.error.needKey} onRetry={() => retryLevel(ix, focus)} />}
       </div>
-      <div className="mt-3">
-        <Levels value={e.level} onChange={(l) => setLevel(ix, l, focus)} />
-      </div>
-
-      {(!p || p.status === "loading") && (
-        <div className="mt-4 space-y-2" aria-busy>
-          {[94, 88, 96, 58].map((w, i) => (
-            <div key={i} className="shimmer h-3.5" style={{ width: `${w}%`, animationDelay: `${i * 0.08}s` }} />
-          ))}
-          <p className="pt-1 text-[12px] text-ink-4">Reading it for you</p>
-        </div>
-      )}
-
-      {p?.status === "error" && <Trouble text={p.error} needKey={p.needKey} onRetry={() => retryPrimer(ix)} />}
-
-      {p?.status === "ready" && (
-        <>
-          <p key={five ? "five" : "gist"} className="primer-gist rise" style={{ animationDuration: "0.5s" }}>
-            {five ? p.data.five || p.data.gist : p.data.gist}
-          </p>
-          {p.data.terms.length > 0 && (
-            <>
-              <div className="mt-5 flex items-center justify-between gap-3">
-                <h3 className="text-[12.5px] font-medium text-ink-3">Words to know</h3>
-                <WordsSwitch />
-              </div>
-              <ul className="mt-3 space-y-2.5">
-                {(all ? p.data.terms : p.data.terms.slice(0, shown)).map((t, i) => (
-                  <li key={t.term} className="rise" style={{ animationDuration: "0.45s", animationDelay: `${Math.min(i, 8) * 40}ms` }}>
-                    <button type="button" onClick={() => onTerm(i)} className="primer-term" data-tip="Find it in the text">
-                      <span className="font-medium text-ink">{t.term}</span>
-                      <span className="mt-0.5 block text-ink-2">{five && t.five ? t.five : t.plain}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              {p.data.terms.length > shown && (
-                <button type="button" onClick={() => setAll(!all)} className="mt-2.5 text-[12.5px] font-medium text-ink-3 underline decoration-rule-strong underline-offset-4 hover:text-ink">
-                  {all ? "Fewer" : `All ${p.data.terms.length} words`}
-                </button>
-              )}
-            </>
-          )}
-        </>
-      )}
-
-      {e.error && e.level !== "original" && <Trouble text={e.error.text} needKey={e.error.needKey} onRetry={() => retryLevel(ix, focus)} />}
-      {p?.status === "ready" && <ExtensionLine />}
     </section>
   );
 }
@@ -174,6 +216,38 @@ function Trouble({ text, needKey, onRetry }: { text: string; needKey?: boolean; 
           <RotateCcw size={12} /> Try again
         </button>
       </div>
+    </div>
+  );
+}
+
+/* ---------------- a glimpse of the dial ---------------- */
+
+/**
+ * After E (or the bar's button) the dial shows for a moment above the
+ * question box, so the reader always knows which version is on the page,
+ * even with the margin out of sight.
+ */
+export function LevelHud() {
+  const { ix } = useReader();
+  const at = useSimple((s) => s.hud);
+  const level = useSimpleEntry(ix.article.id).level;
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    if (!at) return;
+    setOn(true);
+    const t = setTimeout(() => setOn(false), 1500);
+    return () => clearTimeout(t);
+  }, [at]);
+  const i = LEVELS.findIndex((l) => l.key === level);
+  return (
+    <div role="status" aria-live="polite" className={`level-hud ${on ? "is-on" : ""}`}>
+      <span className="level-hud-thumb" style={{ transform: `translateX(${i * 100}%)` }} aria-hidden />
+      {LEVELS.map((l) => (
+        <span key={l.key} className={l.key === level ? "is-at" : ""}>
+          {l.label}
+        </span>
+      ))}
+      <span className="sr-only">{on ? `Reading level: ${levelLabel(level)}` : ""}</span>
     </div>
   );
 }
@@ -229,9 +303,7 @@ export function TermCard({ at, terms, onEnter, onLeave }: { at: TermAt | null; t
     >
       <p className="font-serif text-[19px] leading-tight text-ink [font-variation-settings:'opsz'_24]">{t.term}</p>
       <p className="mt-2 text-[14px] leading-[1.5] text-ink">{t.plain}</p>
-      {t.five && (
-        <p className="mt-2.5 border-l-2 border-[var(--rubric-line)] pl-3 text-[13px] italic leading-[1.5] text-ink-2">{t.five}</p>
-      )}
+      {t.five && <p className="mt-2.5 border-l-2 border-[var(--rubric-line)] pl-3 text-[13px] italic leading-[1.5] text-ink-2">{t.five}</p>}
       <button type="button" onClick={ask} className="mt-3 inline-flex items-center gap-1.5 text-[12.5px] font-medium text-rubric-text hover:underline hover:underline-offset-4">
         <MessageCirclePlus size={13} /> Ask more about it here
       </button>
@@ -241,7 +313,7 @@ export function TermCard({ at, terms, onEnter, onLeave }: { at: TermAt | null; t
 
 /* ---------------- the composer's reminder ---------------- */
 
-/** While a simpler version shows, a chip by the question box says so, and flips back. */
+/** While a simpler version shows, a chip by the question box says which, and goes back to the original. */
 export function LevelChip() {
   const { ix, focus } = useReader();
   const e = useSimpleEntry(ix.article.id);
@@ -249,26 +321,26 @@ export function LevelChip() {
   return (
     <button
       type="button"
-      onClick={() => flipLevel(ix, focus)}
+      onClick={() => setLevel(ix, "original", focus)}
       onMouseDown={(ev) => ev.preventDefault()}
-      className="level-chip"
-      data-tip="Show it as written"
-      data-tip-kbd="E"
-      aria-label={`Reading ${levelLabel(e.level)}. Show the text as written.`}
+      className="level-chip group"
+      data-tip="Back to the original"
+      aria-label={`Reading ${levelLabel(e.level)}. Back to the original.`}
     >
-      <Feather size={13} strokeWidth={2} aria-hidden />
+      <Feather size={13} strokeWidth={2} aria-hidden className="group-hover:hidden" />
+      <X size={13} strokeWidth={2.2} aria-hidden className="hidden group-hover:block" />
       {levelLabel(e.level)}
     </button>
   );
 }
 
-/** The extension, offered once the reader has seen what simple mode does, unless they have it. */
+/** The extension, offered at the end of a text, unless the reader has it. */
 export function ExtensionLine() {
   const installed = useExtensionInstalled();
   if (installed) return null;
   return (
-    <a href="/extension" className="mt-4 inline-flex items-center gap-1 text-[12.5px] text-ink-3 transition-colors hover:text-ink">
-      Do this on any website with the Chrome extension <ArrowUpRight size={13} />
+    <a href="/extension" className="inline-flex items-center gap-1 text-ink-2 underline decoration-rule-strong underline-offset-4 transition-colors hover:text-ink">
+      Gloss for Chrome <ArrowUpRight size={13} />
     </a>
   );
 }

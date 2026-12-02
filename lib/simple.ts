@@ -12,13 +12,24 @@ import type { Usage } from "./models";
 export type Level = "original" | "plain" | "five";
 export type Simpler = Exclude<Level, "original">;
 
-export const LEVELS: { key: Level; label: string; short: string; hint: string }[] = [
-  { key: "original", label: "As written", short: "As written", hint: "The author's own words" },
-  { key: "plain", label: "Plain English", short: "Plain", hint: "Every fact kept, the jargon taken out" },
-  { key: "five", label: "Like I'm five", short: "Like I'm 5", hint: "Short sentences and everyday comparisons" },
+/**
+ * One dial, from the author's words to the simplest telling. Each stop is
+ * named for what the reader gets, the same way everywhere it shows.
+ */
+export const LEVELS: { key: Level; label: string; hint: string }[] = [
+  { key: "original", label: "Original", hint: "The author's own words" },
+  { key: "plain", label: "Plain English", hint: "Every point kept, without the jargon" },
+  { key: "five", label: "Like I'm 5", hint: "Short sentences and everyday comparisons" },
 ];
 
-export const levelLabel = (l: Level) => LEVELS.find((x) => x.key === l)!.short;
+export const levelLabel = (l: Level) => LEVELS.find((x) => x.key === l)!.label;
+export const levelHint = (l: Level) => LEVELS.find((x) => x.key === l)!.hint;
+
+/** The next stop on the dial, wrapping round: Original, Plain English, Like I'm 5, Original. */
+export function nextLevel(l: Level, dir: 1 | -1 = 1): Level {
+  const i = LEVELS.findIndex((x) => x.key === l);
+  return LEVELS[(i + dir + LEVELS.length) % LEVELS.length].key;
+}
 
 export type ItemKind = "p" | "h" | "li" | "quote" | "code" | "note";
 export type SimpleItem = { k: string; kind: ItemKind; text: string };
@@ -133,10 +144,10 @@ export const MARKER = /\[\s*(¶|§)\s*(\d+)\s*\]/g;
 export function tidyRewrite(s: string): string {
   return s
     .replace(/==/g, "")
-    .replace(/(\d)\s*[–—]\s*(\d)/g, "$1-$2")
-    .replace(/\s*—\s*/g, ", ")
-    .replace(/\s+–\s+/g, ", ")
-    .replace(/–/g, "-")
+    .replace(/(\d)\s*[\u2013\u2014]\s*(\d)/g, "$1-$2")
+    .replace(/\s*\u2014\s*/g, ", ")
+    .replace(/\s+\u2013\s+/g, ", ")
+    .replace(/\u2013/g, "-")
     .replace(/^#+\s*/, "")
     .replace(/^[-*]\s+/, "")
     .replace(/\s+/g, " ")

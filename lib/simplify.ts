@@ -6,7 +6,7 @@ import { isHeading, type Block } from "./article";
 import type { DocIndex } from "./doc";
 import { morph, prefersReduced } from "./morph";
 import { readApiKey } from "./ask";
-import { eventReader, nearestPiece, piecesFor, windowItems, type Level, type Piece, type Primer, type SimpleDoc, type SimpleEvent, type SimpleItem, type Simpler } from "./simple";
+import { eventReader, nearestPiece, nextLevel, piecesFor, windowItems, type Level, type Piece, type Primer, type SimpleDoc, type SimpleEvent, type SimpleItem, type Simpler } from "./simple";
 
 /**
  * Explain it simply, in the reader. One entry per text: the level it is shown
@@ -32,13 +32,13 @@ type State = {
   by: Record<string, SimpleEntry>;
   /** Underline the words a newcomer would trip on. */
   words: boolean;
-  /** The panel in the top bar, opened from anywhere (the composer's chip, a shortcut). */
-  panel: boolean;
+  /** When the dial last moved by key or by the bar's button: the reader is shown where it landed. */
+  hud: number;
 };
 
 const blank = (): SimpleEntry => ({ level: "original", last: "plain", text: { plain: {}, five: {} }, pending: { plain: {}, five: {} } });
 
-export const useSimple = create<State>(() => ({ by: {}, words: true, panel: false }));
+export const useSimple = create<State>(() => ({ by: {}, words: true, hud: 0 }));
 
 export const useSimpleEntry = (id: string): SimpleEntry => useSimple((s) => s.by[id] ?? BLANK);
 const BLANK = blank();
@@ -355,7 +355,7 @@ export function withMorph(ix: DocIndex, blockIds: string[], apply: () => void) {
     // A paragraph whose words did not change (a cached flip that was already showing) is left alone.
     if (s.live.textContent === s.before.textContent) return;
     // The drop cap does not survive being cut into words, so the opening paragraph crossfades.
-    const m = morph(s.host, s.live, s.before, s.h, { tint, reduced: reduced || first, delay: Math.min(i, 8) * 70 });
+    const m = morph(s.host, s.live, s.before, s.h, { tint, reduced: reduced || first, delay: Math.min(i, 8) * 60 });
     running.set(s.id, m);
     void m.finished.then(() => running.get(s.id) === m && running.delete(s.id));
   });
@@ -391,10 +391,11 @@ export function setLevel(ix: DocIndex, level: Level, focus: () => string | null)
   }
 }
 
-/** E: between the text as written and the simpler version last read. */
-export function flipLevel(ix: DocIndex, focus: () => string | null) {
+/** E, or the bar's button: one stop along the dial (Shift+E, one back), and a glimpse of where it landed. */
+export function stepLevel(ix: DocIndex, dir: 1 | -1, focus: () => string | null) {
   const e = load(ix.article.id);
-  setLevel(ix, e.level === "original" ? e.last : "original", focus);
+  setLevel(ix, nextLevel(e.level, dir), focus);
+  useSimple.setState({ hud: Date.now() });
 }
 
 /** Opening a text that was last read simply: pick up its rewriting where it left off. */

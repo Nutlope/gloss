@@ -6,7 +6,7 @@ import { ARTICLE_QUESTIONS } from "@/lib/actions";
 import { startGloss } from "@/lib/ask";
 import { useReader } from "./context";
 import { WebSwitch } from "./WebSwitch";
-import { LevelChip } from "./Simple";
+import { LevelChip, LevelHud } from "./Simple";
 
 export type ComposerHandle = { focus: () => void };
 
@@ -33,9 +33,10 @@ export const Composer = forwardRef<ComposerHandle, { currentBlock: () => string 
   };
 
   return (
-    <div className="composer focus-hide pointer-events-none sticky bottom-4 z-30 mt-20 sm:bottom-6">
+    <div className="composer pointer-events-none sticky bottom-4 z-30 mt-20 sm:bottom-6">
+      <LevelHud />
       {focused && !q && (
-        <div className="pointer-events-auto mb-2 flex flex-wrap justify-center gap-1.5" style={{ animation: "rise 0.3s var(--ease-out) both" }}>
+        <div className="focus-hide pointer-events-auto mb-2 flex flex-wrap justify-center gap-1.5" style={{ animation: "rise 0.3s var(--ease-out) both" }}>
           {suggestions.map((s) => (
             <button
               key={s}
@@ -54,7 +55,7 @@ export const Composer = forwardRef<ComposerHandle, { currentBlock: () => string 
           e.preventDefault();
           ask(q);
         }}
-        className={`pointer-events-auto mx-auto flex max-w-[34rem] items-center gap-2 rounded-[16px] border bg-raised/92 py-1.5 pl-4 pr-1.5 has-[.level-chip]:pl-1.5 shadow-pop backdrop-blur-md transition-[border-color,max-width] duration-300 ease-[var(--ease-out)] ${
+        className={`focus-hide pointer-events-auto mx-auto flex max-w-[34rem] items-center gap-2 rounded-[16px] border bg-raised/92 py-1.5 pl-4 pr-1.5 has-[.level-chip]:pl-1.5 shadow-pop backdrop-blur-md transition-[border-color,max-width] duration-300 ease-[var(--ease-out)] ${
           focused ? "max-w-[38rem] border-rule-strong" : "border-rule"
         }`}
       >

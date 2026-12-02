@@ -1,8 +1,9 @@
 /**
  * The text morph: a paragraph re-sets itself into another version of its
  * words. Words the two versions share glide from where they were to where
- * they now sit, words that leave blur away, and new words are inked in with
- * the pen's colour before they settle into the page's ink.
+ * they now sit, words that leave fade line by line, and new words are
+ * written in a sweep down the lines in the pen's colour before they settle
+ * into the page's ink.
  *
  * Plain DOM, no framework: the reader, the extension page's demo and the
  * browser extension all use it.
@@ -89,6 +90,31 @@ export function matchWords(a: string[], b: string[]): [number, number][] {
   return pairs;
 }
 
+/**
+ * Of the shared words, the ones worth moving: a word in a run of two or more,
+ * or one long enough to mean something on its own. "a" or "the" found in two
+ * unrelated sentences stays put and is simply written again.
+ */
+function meaningful(pairs: [number, number][], words: string[]): [number, number][] {
+  return pairs.filter(([i, j], k) => {
+    const run = (pairs[k - 1]?.[0] === i - 1 && pairs[k - 1]?.[1] === j - 1) || (pairs[k + 1]?.[0] === i + 1 && pairs[k + 1]?.[1] === j + 1);
+    return run || norm(words[j]).length >= 4;
+  });
+}
+
+/** Which line each box sits on, counted from the top. */
+function lines(boxes: DOMRect[]): number[] {
+  const tops: number[] = [];
+  return boxes.map((b) => {
+    let k = tops.findIndex((t) => Math.abs(t - b.top) < b.height * 0.5);
+    if (k < 0) {
+      tops.push(b.top);
+      k = tops.length - 1;
+    }
+    return k;
+  });
+}
+
 /** A copy of `el` laid exactly over where `el` is now, inside `host`. */
 function layer(host: HTMLElement, copy: HTMLElement, at: DOMRect, hostRect: DOMRect): HTMLElement {
   copy.setAttribute("aria-hidden", "true");
@@ -117,7 +143,7 @@ const wait = (a: Animation) => a.finished.then(() => undefined, () => undefined)
  * holds the overlays while they move, and its height eases between the two.
  */
 export function morph(host: HTMLElement, live: HTMLElement, before: HTMLElement, beforeHeight: number, opts: MorphOptions = {}): Morphing {
-  const D = opts.duration ?? 640;
+  const D = opts.duration ?? 700;
   const t0 = opts.delay ?? 0;
   const hostRect = host.getBoundingClientRect();
   const liveRect = live.getBoundingClientRect();
@@ -160,33 +186,40 @@ export function morph(host: HTMLElement, live: HTMLElement, before: HTMLElement,
   const box = (el: HTMLElement) => el.getBoundingClientRect();
   const oldBoxes = oldWords.map(box);
   const newBoxes = newWords.map(box);
-  const pairs = matchWords(
-    oldWords.map((w) => w.textContent ?? ""),
+  const pairs = meaningful(
+    matchWords(
+      oldWords.map((w) => w.textContent ?? ""),
+      newWords.map((w) => w.textContent ?? "")
+    ),
     newWords.map((w) => w.textContent ?? "")
   );
-  const kept = new Map(pairs.map(([i, j]) => [j, i]));
-  const keptOld = new Set(pairs.map(([i]) => i));
+  // A rewrite that shares little with what it replaces is written afresh: a few words flying across it read as noise.
+  const glide = pairs.length >= Math.max(3, newWords.length * 0.25);
+  const kept = new Map(glide ? pairs.map(([i, j]) => [j, i]) : []);
+  const keptOld = new Set(glide ? pairs.map(([i]) => i) : []);
+  const oldLine = lines(oldBoxes);
+  const newLine = lines(newBoxes);
+  const width = Math.max(1, liveRect.width);
 
-  // Leaving: a soft blur upward, in reading order, quickly.
-  const outStep = Math.min(4, 160 / Math.max(1, oldWords.length));
+  // Leaving: the old words let go line by line, a soft fade with no movement.
   oldWords.forEach((w, i) => {
     if (keptOld.has(i)) {
       w.style.opacity = "0";
       return;
     }
     anims.push(
-      w.animate([{ opacity: 1, filter: "blur(0)", transform: "none" }, { opacity: 0, filter: "blur(4px)", transform: "translateY(-0.2em) scale(0.98)" }], {
-        duration: D * 0.42,
-        delay: t0 + i * outStep,
-        easing: "ease-in",
+      w.animate([{ opacity: 1, filter: "blur(0)" }, { opacity: 0, filter: "blur(3px)" }], {
+        duration: D * 0.3,
+        delay: t0 + oldLine[i] * 22,
+        easing: "cubic-bezier(0.4, 0, 1, 1)",
         fill: "forwards",
       })
     );
   });
 
-  // Staying: glide from the old place to the new one. Arriving: inked in, then dried to the page's ink.
+  // Staying: glide from the old place to the new one. Arriving: written in a sweep down the
+  // lines, the way a pen moves, in the pen's colour before it dries to the page's ink.
   const ink = getComputedStyle(newLayer).color;
-  const inStep = Math.min(7, (D * 0.6) / Math.max(1, newWords.length));
   newWords.forEach((w, j) => {
     const i = kept.get(j);
     if (i !== undefined) {
@@ -195,24 +228,25 @@ export function morph(host: HTMLElement, live: HTMLElement, before: HTMLElement,
       if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
       anims.push(
         w.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], {
-          duration: D * (Math.abs(dy) > 4 ? 1 : 0.75),
-          delay: t0 + Math.min(D * 0.3, j * inStep * 0.4),
+          duration: D * (Math.abs(dy) > 4 ? 1 : 0.8),
+          delay: t0 + D * 0.1 + Math.min(D * 0.2, newLine[j] * 18),
           easing: EASE_MOVE,
           fill: "backwards",
         })
       );
       return;
     }
-    const delay = t0 + D * 0.22 + j * inStep;
+    const x = (newBoxes[j].left - liveRect.left) / width;
+    const delay = t0 + D * 0.2 + Math.min(newLine[j], 14) * 52 + x * 110;
     anims.push(
-      w.animate([{ opacity: 0, filter: "blur(5px)", transform: "translateY(0.28em)" }, { opacity: 1, filter: "blur(0)", transform: "none" }], {
-        duration: D * 0.75,
+      w.animate([{ opacity: 0, filter: "blur(3px)", transform: "translateY(0.14em)" }, { opacity: 1, filter: "blur(0)", transform: "none" }], {
+        duration: D * 0.6,
         delay,
         easing: EASE_IN,
         fill: "backwards",
       })
     );
-    if (opts.tint) anims.push(w.animate([{ color: opts.tint }, { color: opts.tint, offset: 0.35 }, { color: ink }], { duration: D * 1.9, delay, easing: "ease-out", fill: "backwards" }));
+    if (opts.tint) anims.push(w.animate([{ color: opts.tint }, { color: opts.tint, offset: 0.3 }, { color: ink }], { duration: D * 1.35, delay, easing: "ease-out", fill: "backwards" }));
   });
 
   // The real paragraph takes over without a seam: its own text is laid out the same way.

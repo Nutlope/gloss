@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Keyboard, NotebookPen } from "lucide-react";
+import { NotebookPen } from "lucide-react";
 import { Account } from "@/components/account/Account";
 import { Lockup } from "@/components/brand/Gloss";
 import { KeyMenu } from "@/components/ui/KeyMenu";
 import { ListenButton } from "./Listen";
 import { SettingsMenu } from "@/components/ui/SettingsMenu";
-import { barBtn } from "@/components/ui/Popover";
+import { useDocked } from "@/components/ui/Dock";
+import { barBtn, dockBtn } from "@/components/ui/Popover";
 import { useGlosses, useHighlights, useStore } from "@/lib/store";
 import { useReader } from "./context";
 import { SimpleButton } from "./Simple";
@@ -24,6 +25,8 @@ export function TopBar({ currentN, pastTitle, listenFrom }: { currentN: number |
   const setUI = useStore((s) => s.setUI);
   const brief = useStore((s) => s.briefs[ix.article.id]);
   const count = useGlosses(ix.article.id).length + useHighlights(ix.article.id).length;
+  // On a phone there is no corner dock: its settings sit in the bar.
+  const docked = useDocked();
 
   // Tuck away while reading down, come back the moment the reader scrolls up.
   // The progress hairline is written straight to the DOM: no re-render per frame.
@@ -117,15 +120,14 @@ export function TopBar({ currentN, pastTitle, listenFrom }: { currentN: number |
         </div>
 
         <nav aria-label="Reader tools" className="flex items-center gap-1">
-          <span className="hidden sm:block">
-            <button type="button" className={barBtn} onClick={() => setUI({ shortcutsOpen: true })} aria-label="Keyboard shortcuts" data-tip="Shortcuts" data-tip-kbd="?">
-              <Keyboard size={17} strokeWidth={1.8} />
-            </button>
-          </span>
           <SimpleButton />
           <ListenButton from={listenFrom} />
-          <SettingsMenu />
-          <KeyMenu />
+          {!docked && (
+            <>
+              <SettingsMenu triggerClass={dockBtn} glyph={15} />
+              <KeyMenu triggerClass={dockBtn} />
+            </>
+          )}
           <button
             type="button"
             className={`${barBtn} !px-3 ${notebookOpen ? "bg-sunk text-ink" : ""}`}
@@ -141,7 +143,9 @@ export function TopBar({ currentN, pastTitle, listenFrom }: { currentN: number |
               <span className="min-w-[18px] rounded-full bg-[var(--rubric)] px-1.5 text-center text-[11px] font-semibold leading-[18px] tabular-nums text-white">{count}</span>
             )}
           </button>
-          <Account />
+          <span className="ml-1.5 max-sm:ml-0.5">
+            <Account compact={!docked} />
+          </span>
         </nav>
       </div>
       <span ref={barRef} aria-hidden className="absolute inset-x-0 -bottom-px h-[2px] origin-left bg-[var(--rubric)] opacity-80" style={{ transform: "scaleX(0)" }} />

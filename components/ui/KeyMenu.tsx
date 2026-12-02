@@ -11,8 +11,31 @@ const STORAGE_KEY = "together:api-key";
 /** Today's free use of the shared key, as the share still unspent (0 to 1). */
 type Free = { left: number; signedIn: boolean };
 
+type KeyState = "own" | "free" | "low" | "out";
+
+/**
+ * The key, and how much of today's free use is left as a thin ring around it
+ * that empties as it is spent (in the pen's colour once it runs low). With the
+ * reader's own key there is no limit to show: the key is lit instead.
+ */
+function KeyGlyph({ state, left }: { state: KeyState; left: number | null }) {
+  const r = 11.6;
+  const c = 2 * Math.PI * r;
+  return (
+    <span className={`key-glyph is-${state}`} aria-hidden>
+      {state !== "own" && left !== null && (
+        <svg viewBox="0 0 32 32" className="key-ring">
+          <circle cx="16" cy="16" r={r} className="key-ring-track" />
+          <circle cx="16" cy="16" r={r} className="key-ring-fill" strokeDasharray={`${Math.max(0, Math.min(1, left)) * c} ${c}`} />
+        </svg>
+      )}
+      <KeyRound size={14.5} strokeWidth={1.9} />
+    </span>
+  );
+}
+
 /** Bring your own Together key. Stored in this browser only. A little reading a day is free without one. */
-export function KeyMenu() {
+export function KeyMenu({ side, triggerClass = barBtn }: { side?: "below" | "above"; triggerClass?: string }) {
   const [key, setKey] = useState("");
   const [house, setHouse] = useState<boolean | null>(null);
   const [free, setFree] = useState<Free | null>(null);
@@ -34,23 +57,15 @@ export function KeyMenu() {
     return () => window.removeEventListener("gloss:free", onFree);
   }, []);
 
-  const spent = house === false || free?.left === 0;
-  const status = key ? "Your key" : spent ? "Add a key" : free && free.left <= 0.25 ? "Low on free use" : null;
+  const state: KeyState = key ? "own" : house === false || free?.left === 0 ? "out" : free && free.left <= 0.25 ? "low" : "free";
+  const left = key ? null : house === false ? 0 : free ? free.left : null;
+  const pct = free ? Math.max(1, Math.round(free.left * 100)) : null;
+  const tip =
+    state === "own" ? "Using your Together key" : state === "out" ? (house === false ? "Add your Together key" : "Today's free use is spent") : pct !== null ? `${pct}% of today's free use left` : "Your Together key";
+  const hint = state === "own" ? "No daily limit" : state === "out" ? "Add your key to keep going" : "Add your key for no limit";
 
   return (
-    <Popover
-      label="Together API key"
-      tip={key ? "Using your Together key" : "Add your Together key"}
-      width={320}
-      triggerClass={barBtn}
-      openOn="gloss:key"
-      trigger={
-        <>
-          {key ? <span aria-hidden className="size-1.5 rounded-full bg-good" /> : <KeyRound size={15} aria-hidden />}
-          {status && <span className="hidden sm:inline">{status}</span>}
-        </>
-      }
-    >
+    <Popover label="Together API key" tip={tip} tipHint={hint} width={320} side={side} triggerClass={triggerClass} openOn="gloss:key" trigger={<KeyGlyph state={state} left={left} />}>
       {(close) => <KeyPanel current={key} house={house} free={free} onSave={(v) => setKey(v)} close={close} />}
     </Popover>
   );

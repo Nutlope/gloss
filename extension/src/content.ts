@@ -9,7 +9,7 @@
  */
 
 import { morph, prefersReduced, type Morphing } from "../../lib/morph";
-import { eventReader, findTerms, nearestPiece, piecesFor, windowItems, type Level, type Piece, type Primer, type SimpleEvent, type Simpler } from "../../lib/simple";
+import { eventReader, findTerms, nearestPiece, nextLevel, piecesFor, windowItems, type Level, type Piece, type Primer, type SimpleEvent, type Simpler } from "../../lib/simple";
 import type { Source, StreamEvent } from "../../lib/models";
 import { findArticle, type Found, type Part } from "./content/article";
 import { post, postJson, problem } from "./content/api";
@@ -130,7 +130,8 @@ class Gloss {
       if (this.found) this.setLevel(this.last);
       return;
     }
-    this.setLevel(this.level === "original" ? this.last : "original");
+    // Each press after that is one stop along the dial, as E is in Gloss: Plain English, Like I'm 5, the original.
+    this.setLevel(nextLevel(this.level));
   }
 
   private async open() {

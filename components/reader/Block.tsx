@@ -30,6 +30,8 @@ type Props = {
   caption?: string;
   /** Being rewritten at the level the reader chose. */
   rewriting?: boolean;
+  /** A picture set in the margin beside its passage, on a wide screen. */
+  aside?: boolean;
 };
 
 function wrapRun(run: Run, text: string, key: string): ReactNode {
@@ -215,12 +217,12 @@ function Table({ rows, head }: { rows: string[][]; head?: boolean }) {
   );
 }
 
-function BlockImpl({ block, n, first, marks, activeGloss, hoverGloss, activeHighlight, fresh, cursor, hasAt, onAsk, runs, caption, rewriting }: Props) {
+function BlockImpl({ block, n, first, marks, activeGloss, hoverGloss, activeHighlight, fresh, cursor, hasAt, onAsk, runs, caption, rewriting, aside }: Props) {
   const Tag = block.type === "h2" ? "h2" : block.type === "h3" ? "h3" : block.type === "figure" ? "figure" : "div";
   const content = segments(runs ?? block.runs, marks, activeGloss, hoverGloss, activeHighlight, fresh);
   return (
     <Tag
-      className={`blk${first ? " is-first" : ""}${cursor ? " is-cursor" : ""}${rewriting ? " is-rewriting" : ""}${runs || caption ? " is-simple" : ""}`}
+      className={`blk${first ? " is-first" : ""}${cursor ? " is-cursor" : ""}${rewriting ? " is-rewriting" : ""}${runs || caption ? " is-simple" : ""}${aside ? " is-aside" : ""}`}
       data-block={block.id}
       data-type={block.type}
       data-n={n}
@@ -247,9 +249,18 @@ function BlockImpl({ block, n, first, marks, activeGloss, hoverGloss, activeHigh
         </span>
       )}
       {block.type === "figure" && block.video && <Video video={block.video} poster={block.src} title={block.alt} />}
-      {block.type === "figure" && block.src && !block.video && <Picture src={block.src} alt={block.alt} />}
       {block.type === "table" && block.rows ? (
         <Table rows={block.rows} head={block.head} />
+      ) : block.type === "figure" && block.src && !block.video ? (
+        // The same frame whether the picture stands in the column or beside it in the margin, so moving it never reloads it.
+        <span className="fig-wrap">
+          <span className="fig-in">
+            <span className="fig-frame">
+              <Picture src={block.src} alt={block.alt} />
+            </span>
+            {block.runs.length > 0 && <figcaption className="blk-text">{content}</figcaption>}
+          </span>
+        </span>
       ) : block.type === "figure" ? (
         block.runs.length > 0 && <figcaption className="blk-text">{content}</figcaption>
       ) : (
@@ -261,7 +272,7 @@ function BlockImpl({ block, n, first, marks, activeGloss, hoverGloss, activeHigh
 
 export const Block = memo(BlockImpl, (a, b) => {
   if (a.block !== b.block || a.n !== b.n || a.first !== b.first || a.cursor !== b.cursor || a.hasAt !== b.hasAt) return false;
-  if (a.runs !== b.runs || a.caption !== b.caption || a.rewriting !== b.rewriting) return false;
+  if (a.runs !== b.runs || a.caption !== b.caption || a.rewriting !== b.rewriting || a.aside !== b.aside) return false;
   if (a.onAsk !== b.onAsk) return false;
   if (a.marks.length !== b.marks.length) return false;
   for (let i = 0; i < a.marks.length; i++) {

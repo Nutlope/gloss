@@ -73,7 +73,7 @@ function inline(text: string, onCite: (n: number) => void, sources?: Source[]): 
 /** Paragraphs and lists, with the house style's dashes taken out. */
 export function markdown(text: string, streaming: boolean, onCite: (n: number) => void, sources?: Source[]): HTMLElement {
   const root = h("div", { class: "text" });
-  const clean = text.replace(/\s*—\s*/g, ", ").replace(/(\d)\s*–\s*(\d)/g, "$1-$2").replace(/–/g, "-");
+  const clean = text.replace(/\s*\u2014\s*/g, ", ").replace(/(\d)\s*\u2013\s*(\d)/g, "$1-$2").replace(/\u2013/g, "-");
   const blocks = clean.split(/\n{2,}/).map((c) => c.split("\n").filter((l) => l.trim())).filter((l) => l.length);
   const bullet = /^\s*([-*•]|\d+[.)])\s+/;
   blocks.forEach((lines) => {
@@ -233,7 +233,7 @@ export class Ui {
 
   private levels(): HTMLElement {
     const wrap = h("div", { class: "levels", role: "radiogroup", "aria-label": "Reading level" }, h("span", { class: "thumb", "aria-hidden": "true" }));
-    for (const l of LEVELS) wrap.append(h("button", { type: "button", role: "radio", "data-level": l.key, title: l.hint, onclick: () => this.act.level(l.key) }, l.short));
+    for (const l of LEVELS) wrap.append(h("button", { type: "button", role: "radio", "data-level": l.key, title: l.hint, onclick: () => this.act.level(l.key) }, l.label));
     return wrap;
   }
 
@@ -272,7 +272,7 @@ export class Ui {
       return body;
     }
     const p = s.primer;
-    body.append(h("p", { class: "label" }, "In plain words"));
+    body.append(h("p", { class: "label" }, "The gist"));
     if (p.status === "loading" || p.status === "idle") {
       const lines = h("div", { class: "lines", "aria-busy": "true" });
       for (const w of [94, 88, 97, 60]) lines.append(h("div", { class: "line", style: `width:${w}%` }));

@@ -28,10 +28,12 @@ import { Notebook } from "./Notebook";
 import { Peek, Shortcuts, Toast } from "./Overlays";
 import { Rail } from "./Rail";
 import { TopBar } from "./TopBar";
-import { PrimerCard, TermCard, type TermAt } from "./Simple";
+import { ExtensionLine, PrimerCard, TermCard, type TermAt } from "./Simple";
 import { Lightbox } from "./Lightbox";
+import { Dock } from "@/components/ui/Dock";
+import { useFigures } from "./figures";
 import { findTerms, type Simpler } from "@/lib/simple";
-import { flipLevel, loadSimple, partsOf, resume, setLevel, setWords, useSimple, useSimpleEntry, useTerms } from "@/lib/simplify";
+import { loadSimple, partsOf, resume, setLevel, setWords, stepLevel, useSimple, useSimpleEntry, useTerms } from "@/lib/simplify";
 
 export function Reader({ id, initial }: { id: string; initial: Article | null }) {
   const [article, setArticle] = useState<Article | null>(initial);
@@ -550,7 +552,7 @@ function ReaderInner({ article }: { article: Article }) {
           break;
         case "e":
         case "E":
-          flipLevel(ix, () => currentRef.current);
+          stepLevel(ix, e.shiftKey ? -1 : 1, () => currentRef.current);
           break;
         case "w":
         case "W":
@@ -589,6 +591,8 @@ function ReaderInner({ article }: { article: Article }) {
   /* ---------------- layout ---------------- */
 
   const gutter = withRail ? GUTTER_WIDE : GUTTER_MID;
+  // Pictures move beside their passage while the margin is there to hold them.
+  const asides = useFigures(articleEl, ix, wide && !focusMode);
 
   const paraCount = ix.byNumber.size;
   // A short line above the title: where this came from.
@@ -600,7 +604,7 @@ function ReaderInner({ article }: { article: Article }) {
       <div className={`${focusMode ? "focus-mode" : ""} ${showNumbers ? "" : "hide-nums"} ${notebookOpen ? "nb-open" : ""}`}>
         <TopBar currentN={current ? ix.numbers.get(current) ?? null : null} pastTitle={pastTitle} listenFrom={askAnchor} />
 
-        <main className="relative z-[1] px-4 pb-10 pt-[calc(var(--topbar-h)+64px)] sm:px-6">
+        <main className="reader-main relative z-[1] px-4 pb-10 pt-[calc(var(--topbar-h)+64px)] sm:px-6">
           <div className="reader-grid">
             <div className="rg-rail relative">
               <div className="sticky top-[calc(var(--topbar-h)+28px)] h-[calc(100dvh-var(--topbar-h)-64px)]">{withRail && showRail && <Rail articleEl={articleEl} />}</div>
@@ -676,6 +680,7 @@ function ReaderInner({ article }: { article: Article }) {
                       runs={shown.get(b.id)?.runs}
                       caption={shown.get(b.id)?.caption}
                       rewriting={shown.get(b.id)?.rewriting}
+                      aside={asides.has(b.id)}
                     />
                   );
                   // Pictures that follow one another become one spread: the first large, the rest beside it.
@@ -694,6 +699,9 @@ function ReaderInner({ article }: { article: Article }) {
                   ❦
                 </p>
                 {article.source && <p>From {article.source}.</p>}
+                <p className="mt-1">
+                  Read every website this way with <ExtensionLine />
+                </p>
                 <p className="mt-1">
                   Glosses are powered by DeepSeek V4.1 Flash, served by{" "}
                   <a href={BRAND.togetherUrl} target="_blank" rel="noopener noreferrer" className="text-ink-2 underline decoration-rule-strong underline-offset-4 hover:text-ink">
@@ -723,6 +731,7 @@ function ReaderInner({ article }: { article: Article }) {
                   articleEl={articleEl}
                   gutter={gutter}
                   onOpenNote={openNote}
+                  asides={asides}
                   lead={showPrimer ? <PrimerCard variant="margin" onTerm={jumpToTerm} /> : null}
                 />
               )}
@@ -747,6 +756,7 @@ function ReaderInner({ article }: { article: Article }) {
         <Peek peek={peek} />
         <TermCard at={termAt} terms={terms} onEnter={holdTerm} onLeave={leaveTerm} />
         <Shortcuts />
+        <Dock shortcuts />
         {!wide && <GlossSheet />}
 
         {toast?.kind === "resume" && (

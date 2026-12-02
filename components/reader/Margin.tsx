@@ -55,6 +55,7 @@ export function Margin({
   gutter,
   onOpenNote,
   lead: top,
+  asides,
 }: {
   glosses: Gloss[];
   notes: Highlight[];
@@ -63,6 +64,8 @@ export function Margin({
   onOpenNote: (h: Highlight) => void;
   /** Something that sits at the top of the margin, beside the title (the plain-words card); notes keep below it. */
   lead?: ReactNode;
+  /** Pictures set beside their passages (their blocks stay in the text; their frames are placed here). */
+  asides?: Set<string>;
 }) {
   const colRef = useRef<HTMLDivElement>(null);
   const leadRef = useRef<HTMLDivElement>(null);
@@ -111,15 +114,26 @@ export function Margin({
       if (!r) continue;
       items.push({ id: h.id, desired: r.top - base - 6, anchorY: r.top - base + r.height / 2, h: cards.current.get(h.id)?.offsetHeight ?? 48, created: h.createdAt, mini: false });
     }
-    items.sort((a, b) => a.desired - b.desired || a.created - b.created);
     // Crowding is read from where the passages are, not from card sizes, so it never oscillates.
     const mini: Record<string, boolean> = {};
     const isNote = new Set(notes.map((h) => h.id));
-    items.forEach((it, i) => {
-      const near = (j: number) => j >= 0 && j < items.length && Math.abs(items[j].desired - it.desired) < CROWD;
+    const cardsOnly = [...items].sort((a, b) => a.desired - b.desired || a.created - b.created);
+    cardsOnly.forEach((it, i) => {
+      const near = (j: number) => j >= 0 && j < cardsOnly.length && Math.abs(cardsOnly[j].desired - it.desired) < CROWD;
       it.mini = it.id !== active && !isNote.has(it.id) && (near(i - 1) || near(i + 1));
       mini[it.id] = it.mini;
     });
+    // Pictures set beside the text take their room in the same stack, at the place the picture had in the text.
+    const figs = asides?.size && articleEl ? Array.from(articleEl.querySelectorAll<HTMLElement>(".blk.is-aside")) : [];
+    for (const el of figs) {
+      const y = el.getBoundingClientRect().top - base;
+      items.push({ id: `fig:${el.dataset.block}`, desired: y, anchorY: y, h: el.querySelector<HTMLElement>(".fig-in")?.offsetHeight || 160, created: 0, mini: false });
+    }
+    // The hint for an empty margin is one more item, so a picture never lands on it.
+    const firstPara = articleEl?.querySelector("[data-n]")?.getBoundingClientRect();
+    const hinted = glosses.length === 0 && notes.length === 0;
+    if (hinted) items.push({ id: "hint", desired: firstPara ? Math.max(0, firstPara.top - base) : 0, anchorY: 0, h: 58, created: 0, mini: false });
+    items.sort((a, b) => a.desired - b.desired || a.created - b.created);
     const floor = leadRef.current ? leadRef.current.offsetHeight + 28 : 0;
     const tops = place(items, active, floor);
     const anchors: Record<string, number> = {};
@@ -128,8 +142,26 @@ export function Margin({
       anchors[it.id] = it.anchorY;
       height = Math.max(height, tops[it.id] + it.h);
     }
-    const firstPara = articleEl?.querySelector("[data-n]")?.getBoundingClientRect();
-    const hintTop = Math.max(floor, firstPara ? Math.max(0, firstPara.top - base) : 0);
+    const hintTop = hinted ? tops.hint : 0;
+
+    // Each picture keeps to its place in the stack, and stays in view (sticky) while its part of
+    // the text is read: until the next note, picture or hint below it, or the next heading.
+    const order = [...items].sort((a, b) => (tops[a.id] ?? 0) - (tops[b.id] ?? 0));
+    const headings = articleEl ? Array.from(articleEl.querySelectorAll<HTMLElement>('[data-type="h2"], [data-type="h3"]')).map((h) => h.getBoundingClientRect().top - base) : [];
+    for (const el of figs) {
+      const id = `fig:${el.dataset.block}`;
+      const it = items.find((x) => x.id === id);
+      if (!it) continue;
+      const top = tops[id];
+      delete tops[id];
+      const k = order.findIndex((x) => x.id === id);
+      const below = order[k + 1];
+      const section = headings.find((y) => y > it.desired + 4) ?? Infinity;
+      const end = Math.min(below ? tops[below.id] ?? Infinity : Infinity, section, top + it.h + window.innerHeight * 1.4) - GAP;
+      el.style.setProperty("--dy", `${Math.round(top - it.desired)}px`);
+      el.style.setProperty("--track", `${Math.round(Math.max(it.h, end - top))}px`);
+    }
+    delete tops.hint;
     setLayout((prev) => {
       const same =
         prev.height === height &&
@@ -139,7 +171,7 @@ export function Margin({
       const sameMini = Object.keys(mini).length === Object.keys(prev.mini).length && Object.entries(mini).every(([k, v]) => prev.mini[k] === v);
       return same && sameMini ? prev : { tops, anchors, mini, height, hintTop };
     });
-  }, [glosses, notes, active, articleEl]);
+  }, [glosses, notes, active, articleEl, asides]);
 
   const schedule = useCallback(() => {
     cancelAnimationFrame(raf.current);
@@ -158,6 +190,7 @@ export function Margin({
       if (articleEl.parentElement) ro.observe(articleEl.parentElement);
     }
     for (const el of cards.current.values()) ro.observe(el);
+    articleEl?.querySelectorAll<HTMLElement>(".blk.is-aside .fig-in").forEach((el) => ro.observe(el));
     window.addEventListener("resize", schedule);
     document.fonts?.ready.then(schedule).catch(() => {});
     return () => {
@@ -165,7 +198,26 @@ export function Margin({
       window.removeEventListener("resize", schedule);
       cancelAnimationFrame(raf.current);
     };
-  }, [schedule, articleEl, glosses, notes, top]);
+  }, [schedule, articleEl, glosses, notes, top, asides]);
+
+  // A picture beside the text fades in as it comes up the page, and out as it leaves at the top.
+  useEffect(() => {
+    if (!articleEl || !asides?.size) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          const fig = (e.target as HTMLElement).closest<HTMLElement>(".blk");
+          if (!fig) continue;
+          const leaving = e.boundingClientRect.top < window.innerHeight * 0.3;
+          if (e.intersectionRatio >= 0.8 || (e.intersectionRatio >= 0.22 && !leaving)) fig.dataset.seen = "";
+          else if (e.intersectionRatio < (leaving ? 0.55 : 0.05)) delete fig.dataset.seen;
+        }
+      },
+      { threshold: [0, 0.05, 0.22, 0.55, 0.8, 1] }
+    );
+    articleEl.querySelectorAll<HTMLElement>(".blk.is-aside .fig-in").forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [articleEl, asides]);
 
   const lead = [active, hover && hover !== active ? hover : null].filter((x): x is string => Boolean(x && layout.tops[x] !== undefined));
 

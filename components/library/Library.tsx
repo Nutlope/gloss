@@ -275,7 +275,7 @@ export function Library() {
   return (
     <div className={`library relative z-[1] min-h-dvh transition-[opacity,filter] duration-300 ${leaving ? "opacity-0 blur-[2px]" : ""}`}>
       <div className="lib-top" data-scrolled={scrolled || undefined}>
-        <TopBar here="library" onLibrary={() => go({ view: topic ? "topics" : view })} />
+        <TopBar />
       </div>
 
       <main className="mx-auto w-full max-w-[1180px] px-4 pb-32 sm:px-8">
