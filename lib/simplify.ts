@@ -180,7 +180,11 @@ export function retryPrimer(ix: DocIndex) {
 /** A piece is a run of neighbouring parts, small enough to come back in a few seconds. */
 const PARALLEL = 3;
 
-type Queue = { pieces: Piece<Simpler>[]; running: number; focus: () => number; stopped?: boolean };
+type Queue = { pieces: Piece<Simpler>[]; running: number; focus: () => number; stopped?: boolean; restUntil?: number };
+
+/** How long the queue rests when the server says it is getting requests too fast: longer each time, past its one-minute window. */
+const restMs = (tries: number) => Math.min(20_000, 5000 * 2 ** tries);
+const MAX_TRIES = 6;
 const queues = new Map<string, Queue>();
 const inflight = new Map<string, AbortController>();
 
@@ -213,6 +217,12 @@ function pump(ix: DocIndex) {
   const id = ix.article.id;
   const q = queues.get(id);
   if (!q || q.stopped) return;
+  const rest = (q.restUntil ?? 0) - Date.now();
+  if (rest > 0) {
+    // Resting after a burst limit: come back once, when it is over.
+    if (!q.running) setTimeout(() => pump(ix), rest + 50);
+    return;
+  }
   while (q.running < PARALLEL && q.pieces.length) {
     const [piece] = q.pieces.splice(nearestPiece(q.pieces, q.focus()), 1);
     q.running++;
@@ -236,6 +246,7 @@ async function runPiece(ix: DocIndex, piece: Piece<Simpler>) {
   const tag = `${id}:${piece.level}:${keys[0]}`;
   inflight.set(tag, ctrl);
   const got = new Set<string>();
+  let requeued = false;
   const clear = () =>
     patch(id, (x) => {
       const p = { ...x.pending[piece.level] };
@@ -258,6 +269,20 @@ async function runPiece(ix: DocIndex, piece: Piece<Simpler>) {
       }),
     });
     freeLeft(res);
+    // Too many at once (a long text, or two levels back to back): rest a moment and ask again, without an error.
+    if (res.status === 429) {
+      let code: string | undefined;
+      try {
+        code = ((await res.clone().json()) as { code?: string }).code;
+      } catch {}
+      const q = queues.get(id);
+      if (code !== "need_key" && q && (piece.tries ?? 0) < MAX_TRIES) {
+        q.restUntil = Math.max(q.restUntil ?? 0, Date.now() + restMs(piece.tries ?? 0));
+        q.pieces.push({ ...piece, tries: (piece.tries ?? 0) + 1 });
+        requeued = true;
+        return;
+      }
+    }
     if (!res.ok || !res.body) {
       let error = `Request failed (${res.status}).`;
       let needKey = false;
@@ -289,6 +314,7 @@ async function runPiece(ix: DocIndex, piece: Piece<Simpler>) {
     clear();
     // Parts the model skipped go back in the queue once, as a piece of their own.
     const missed = piece.items.filter((it) => !got.has(it.k));
+    if (requeued) return;
     if (missed.length && missed.length < piece.items.length && !useSimple.getState().by[id]?.error) {
       queues.get(id)?.pieces.push({ level: piece.level, items: missed, at: doc.items.findIndex((it) => it.k === missed[0].k) });
     }

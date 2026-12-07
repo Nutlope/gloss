@@ -2,7 +2,9 @@
 
 import type { Simpler } from "../../lib/simple";
 
-export const DEFAULT_SERVER = "https://www.usegloss.io";
+/** Set by the build: www.usegloss.io, or the dev server for a `--local` build. */
+declare const __GLOSS_SERVER__: string;
+export const DEFAULT_SERVER = __GLOSS_SERVER__;
 
 export type Settings = {
   /** The Gloss server the requests go to, without a trailing slash. */

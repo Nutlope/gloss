@@ -27,9 +27,16 @@ export const Composer = forwardRef<ComposerHandle, { currentBlock: () => string 
   const ask = (question: string) => {
     const text = question.trim();
     if (!text) return;
-    startGloss(ix, { at: currentBlock() ?? undefined, action: "ask", question: text });
+    const id = startGloss(ix, { at: currentBlock() ?? undefined, action: "ask", question: text });
     setQ("");
     inputRef.current?.blur();
+    // Near the top of a text, the paragraph being read sits low on the screen: bring its answer up to where it can be read.
+    setTimeout(() => {
+      const card = document.querySelector<HTMLElement>(`.rg-margin [data-gloss="${CSS.escape(id)}"]`);
+      if (!card?.offsetParent) return;
+      const top = card.getBoundingClientRect().top;
+      if (top > window.innerHeight * 0.6) window.scrollBy({ top: top - window.innerHeight * 0.3, behavior: "smooth" });
+    }, 350);
   };
 
   return (

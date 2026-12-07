@@ -82,8 +82,9 @@ class Gloss {
   private texts: Record<Simpler, Record<string, string>> = { plain: {}, five: {} };
   private pending: Record<Simpler, Record<string, true>> = { plain: {}, five: {} };
   private error: (Trouble & { level: Simpler }) | null = null;
-  private queue: (Piece & { retried?: boolean })[] = [];
+  private queue: (Piece & { retried?: boolean; tries?: number })[] = [];
   private running = 0;
+  private restUntil = 0;
   private stopped = false;
   private stops = new Set<() => void>();
   private views = new Map<string, View>();
@@ -302,6 +303,12 @@ class Gloss {
   }
 
   private pump() {
+    const rest = this.restUntil - Date.now();
+    if (rest > 0) {
+      // Resting after "too many at once": come back once it is over.
+      if (!this.running) setTimeout(() => this.pump(), rest + 50);
+      return;
+    }
     while (!this.stopped && this.running < PARALLEL && this.queue.length) {
       const [piece] = this.queue.splice(nearestPiece(this.queue, this.focusIndex()), 1);
       this.running++;
@@ -309,7 +316,7 @@ class Gloss {
     }
   }
 
-  private run(piece: Piece & { retried?: boolean }) {
+  private run(piece: Piece & { retried?: boolean; tries?: number }) {
     const keys = piece.items.map((it) => it.k);
     for (const k of keys) this.pending[piece.level][k] = true;
     this.paintReading();
@@ -338,7 +345,13 @@ class Gloss {
         try {
           j = JSON.parse(raw);
         } catch {}
-        this.fail(piece.level, problem(status, j));
+        const t = problem(status, j);
+        // Too many at once: rest a moment and ask again, without an error.
+        if (status === 429 && !t.needKey && (piece.tries ?? 0) < 6) {
+          // Longer each time, past the server's one-minute window: 5, 10, then 20 seconds.
+          this.restUntil = Math.max(this.restUntil, Date.now() + Math.min(20_000, 5000 * 2 ** (piece.tries ?? 0)));
+          this.queue.push({ ...piece, tries: (piece.tries ?? 0) + 1 });
+        } else this.fail(piece.level, t);
       } else {
         // Parts the model skipped go back in the queue once.
         const missed = piece.items.filter((it) => !got.has(it.k));

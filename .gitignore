@@ -10,3 +10,4 @@ next-env.d.ts
 
 # The extension builds into extension/dist; the zip people download is public/gloss-extension.zip
 extension/dist
+extension/dist-local

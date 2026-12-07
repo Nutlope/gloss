@@ -121,7 +121,8 @@ export function PrimerCard({ onTerm }: { onTerm: (i: number) => void }) {
         </p>
       )}
 
-      {p?.status === "error" && <Trouble text={p.error} needKey={p.needKey} onRetry={() => retryPrimer(ix)} />}
+      {/* One message when both requests ran into the same wall: "Try again" below retries both. */}
+      {p?.status === "error" && !(e.error && e.level !== "original" && e.error.text === p.error) && <Trouble text={p.error} needKey={p.needKey} onRetry={() => retryPrimer(ix)} />}
 
       {terms.length > 0 && (
         <p className="eli5-words">
@@ -216,16 +217,25 @@ export function TermCard({ at, terms, onEnter, onLeave }: { at: TermAt | null; t
   useLayoutEffect(() => {
     if (!at) return setPos(null);
     const r = at.el.getBoundingClientRect();
-    const w = 320;
+    const w = Math.min(320, window.innerWidth - 24);
     const left = Math.max(12, Math.min(window.innerWidth - w - 12, r.left + r.width / 2 - w / 2));
     const below = r.top < 230;
     setPos(below ? { left, top: r.bottom + 10, below } : { left, bottom: window.innerHeight - r.top + 10, below });
   }, [at]);
+  const card = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!at) return;
     const off = () => onLeave();
+    // A tap or click anywhere else puts it away too: opened from the word list, no pointer is over it to leave.
+    const down = (e: PointerEvent) => {
+      if (!card.current?.contains(e.target as Node) && !at.el.contains(e.target as Node)) onLeave();
+    };
     window.addEventListener("scroll", off, { passive: true });
-    return () => window.removeEventListener("scroll", off);
+    window.addEventListener("pointerdown", down, true);
+    return () => {
+      window.removeEventListener("scroll", off);
+      window.removeEventListener("pointerdown", down, true);
+    };
   }, [at, onLeave]);
   if (!t || !pos || !at) return null;
 
@@ -246,9 +256,10 @@ export function TermCard({ at, terms, onEnter, onLeave }: { at: TermAt | null; t
 
   return (
     <div
+      ref={card}
       role="tooltip"
       className="pop term-card fixed z-[70] p-4"
-      style={{ left: pos.left, top: pos.top, bottom: pos.bottom, width: 320, ["--origin" as string]: pos.below ? "top center" : "bottom center" }}
+      style={{ left: pos.left, top: pos.top, bottom: pos.bottom, width: "min(320px, calc(100vw - 24px))", ["--origin" as string]: pos.below ? "top center" : "bottom center" }}
       onMouseEnter={onEnter}
       onMouseLeave={onLeave}
     >

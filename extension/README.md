@@ -17,7 +17,7 @@ The first install is the site's, at the root of the repo: the extension shares i
 
 Open chrome://extensions, turn on Developer mode, click Load unpacked and choose `extension/dist`. After a rebuild, press the reload arrow on Gloss's card.
 
-To point it at a local server, open the extension's options, set the server to http://localhost:3100 and allow the permission Chrome asks for.
+To point it at a local server, open the extension's options, set the server to http://localhost:3100 and allow the permission Chrome asks for. Or run `npm run local`, which builds a copy named "Gloss (local)" into `extension/dist-local` that talks to http://localhost:3100 from the start; load that folder the same way, beside the real one. It works in any Chromium browser, Dia included (dia://extensions).
 
 ## How to use it
 

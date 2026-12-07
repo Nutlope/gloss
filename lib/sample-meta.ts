@@ -107,6 +107,13 @@ export const FEATURED_SAMPLES = SAMPLE_META.filter((s) => s.featured);
 
 export const sampleMeta = (id: string) => SAMPLE_META.find((s) => s.id === id) ?? null;
 
+/** Samples stay on the shelf until it has this many texts of your own, or for good once opened, unless taken off. */
+export const SAMPLES_UNTIL = 6;
+
+/** The samples a shelf shows: the featured ones while it is still bare, and any the reader has started. */
+export const shelvedSamples = (own: number, hidden: string[], started: (id: string) => boolean) =>
+  SAMPLE_META.filter((a) => !hidden.includes(a.id) && ((a.featured && own < SAMPLES_UNTIL) || started(a.id)));
+
 /** Starter questions per sample. */
 export const SAMPLE_QUESTIONS: Record<string, string[]> = {
   "ada-lovelace": ["What did she actually write in Note G?", "Was she really the first programmer?", "What did she see that Babbage missed?"],

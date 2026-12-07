@@ -5,7 +5,7 @@ import { useMemo } from "react";
 import { ArrowRight, Check } from "lucide-react";
 import { tidyTitle } from "@/lib/article";
 import { useLibraryPrefs } from "@/lib/library-prefs";
-import { FEATURED_SAMPLES, SAMPLE_META } from "@/lib/sample-meta";
+import { FEATURED_SAMPLES, SAMPLE_META, shelvedSamples } from "@/lib/sample-meta";
 import { useStore } from "@/lib/store";
 
 export type Saved = { id: string; title: string };
@@ -62,6 +62,9 @@ export function LibraryLine({ saved }: { saved: Saved | null }) {
     return cur ? { id: cur[0], title: tidyTitle(titles.get(cur[0])!), pct: cur[1].pct } : null;
   }, [library, progress, hiddenSamples]);
 
+  // The same count the library shows: your texts and the samples still on the shelf.
+  const onShelf = library.length + shelvedSamples(library.length, hiddenSamples, (id) => (progress[id]?.pct ?? 0) > 0).length;
+
   if (!hydrated) return <Samples hidden={[]} guess />;
 
   if (saved)
@@ -94,7 +97,7 @@ export function LibraryLine({ saved }: { saved: Saved | null }) {
         </Link>
       ) : (
         <span className="lib-line-note">
-          {library.length} {library.length === 1 ? "text" : "texts"} on your shelves
+          {onShelf} {onShelf === 1 ? "text" : "texts"} on your shelves
         </span>
       )}
       {library.length > 0 && (

@@ -131,8 +131,8 @@ export function ExtensionPage() {
                 : phone
                   ? "Extensions run on computers. Open this page there, in Chrome, Edge, Arc or Brave."
                   : chromium
-                    ? "Free, for Chrome, Edge, Arc and Brave."
-                    : "For Chrome, Edge, Arc and Brave. Gloss on the web works everywhere."}
+                    ? "Free, for Chrome, Edge, Arc, Brave and Dia."
+                    : "For Chrome, Edge, Arc, Brave and Dia. Gloss on the web works everywhere."}
             </p>
           )}
         </section>

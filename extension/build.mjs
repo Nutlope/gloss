@@ -1,14 +1,18 @@
 // Builds the extension into dist/, then packs dist/ into public/gloss-extension.zip
 // for the site's download button. `--watch` rebuilds on change and skips the zip.
+// `--local` builds a copy that talks to the dev server on localhost:3100 instead,
+// into dist-local/, named "Gloss (local)" so it can sit beside the real one.
 import { build, context } from "esbuild";
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const dist = join(here, "dist");
+const local = process.argv.includes("--local");
+const dist = join(here, local ? "dist-local" : "dist");
 const zipPath = join(here, "..", "public", "gloss-extension.zip");
 const watch = process.argv.includes("--watch");
+const server = local ? "http://localhost:3100" : "https://www.usegloss.io";
 
 const options = {
   entryPoints: ["background", "content", "site", "options"].map((n) => join(here, "src", `${n}.ts`)),
@@ -20,17 +24,26 @@ const options = {
   minify: false,
   legalComments: "inline",
   logLevel: "info",
+  define: { __GLOSS_SERVER__: JSON.stringify(server) },
 };
 
 rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });
 cpSync(join(here, "static"), dist, { recursive: true });
+if (local) {
+  const manifest = JSON.parse(readFileSync(join(dist, "manifest.json"), "utf8"));
+  manifest.name = "Gloss (local)";
+  manifest.short_name = "Gloss (local)";
+  manifest.host_permissions = [...manifest.host_permissions, `${server}/*`];
+  writeFileSync(join(dist, "manifest.json"), JSON.stringify(manifest, null, 2));
+}
 
 if (watch) {
   const ctx = await context(options);
   await ctx.watch();
 } else {
   await build(options);
+  if (local) process.exit(0);
   writeFileSync(zipPath, zip(dist));
   console.log(`Packed ${relative(process.cwd(), zipPath)} (${(statSync(zipPath).size / 1024).toFixed(0)} KB)`);
 }

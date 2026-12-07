@@ -83,11 +83,13 @@ export function Reader({ id, initial }: { id: string; initial: Article | null })
   if (missing)
     return (
       <main className="grid min-h-dvh place-items-center px-6 text-center">
-        <div>
-          <GlossWordmark />
+        <div className="max-w-[30rem]">
+          <span className="inline-flex justify-center">
+            <GlossWordmark />
+          </span>
           <p className="mt-6 font-serif text-[26px] text-ink">This text is not on this device.</p>
           <p className="mt-2 text-[14px] text-ink-3">Imported texts live in the browser that imported them, or in your account when you are signed in.</p>
-          <Link href="/" className="mt-6 inline-flex h-10 items-center rounded-full bg-ink px-5 text-[14px] font-medium text-bg">
+          <Link href="/library" className="mt-6 inline-flex h-10 items-center rounded-full bg-ink px-5 text-[14px] font-medium text-bg">
             Back to the library
           </Link>
         </div>
@@ -415,8 +417,24 @@ function ReaderInner({ article }: { article: Article }) {
       void el.offsetWidth;
       el.classList.add("is-found");
       setTimeout(() => el.classList.remove("is-found"), 1800);
+      // Once the page has come to rest, the word's meaning opens beside it: on a phone there is no hover to show it.
+      let shown = false;
+      const show = () => {
+        if (shown) return;
+        shown = true;
+        holdTerm();
+        setTermAt({ i, el });
+      };
+      if (Math.abs(window.scrollY - Math.max(0, top)) < 4) show();
+      else {
+        window.addEventListener("scrollend", show, { once: true });
+        setTimeout(() => {
+          window.removeEventListener("scrollend", show);
+          show();
+        }, 900);
+      }
     },
-    [articleEl]
+    [articleEl, holdTerm]
   );
 
   useEffect(() => {

@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "watch": "node build.mjs --watch"
+    "watch": "node build.mjs --watch",
+    "local": "node build.mjs --local"
   },
   "devDependencies": {
     "@types/chrome": "^0.1.0",

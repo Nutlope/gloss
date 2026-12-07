@@ -9,7 +9,7 @@ import { readingMinutes, tidyTitle } from "@/lib/article";
 import { forgetCover, paintAll } from "@/lib/covers";
 import { SORTS, sortBooks, TAGS, TOPIC, TOPICS, topicOf, type Book, type Sort, type TagKey, type Topic, type TopicKey } from "@/lib/library";
 import { hideSample, useLibraryPrefs } from "@/lib/library-prefs";
-import { SAMPLE_META } from "@/lib/sample-meta";
+import { SAMPLES_UNTIL, shelvedSamples } from "@/lib/sample-meta";
 import { applySettings } from "@/lib/settings";
 import { backfill } from "@/lib/shelving";
 import { useStore } from "@/lib/store";
@@ -25,8 +25,6 @@ import { TopicGrid, TopicPage } from "./Topics";
 type View = "shelf" | "topics";
 
 const SEEN_KEY = "gloss:library-seen";
-/** Samples stay on the shelf until it has this many texts of your own, or for good once opened, unless taken off. */
-const SAMPLES_UNTIL = 6;
 
 /**
  * Your library: everything on your shelf, sorted onto topics. The bookcase
@@ -157,7 +155,7 @@ export function Library() {
       sample: false,
     }));
     // The featured samples while the shelves are still bare, and any sample someone has started.
-    const samples: Book[] = SAMPLE_META.filter((a) => !prefs.hiddenSamples.includes(a.id) && ((a.featured && own.length < SAMPLES_UNTIL) || read(a.id) > 0)).map((a) => ({
+    const samples: Book[] = shelvedSamples(own.length, prefs.hiddenSamples, (id) => read(id) > 0).map((a) => ({
       id: a.id,
       title: a.title,
       author: a.author,

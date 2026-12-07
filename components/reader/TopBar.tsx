@@ -89,7 +89,7 @@ export function TopBar({ currentN, pastTitle, listenFrom }: { currentN: number |
         tucked ? "-translate-y-full" : ""
       } ${scrolled ? "border-b border-rule bg-bg/85 backdrop-blur-md" : "border-b border-transparent"}`}
     >
-      <div className="mx-auto flex h-full max-w-[1440px] items-center gap-4 px-4 sm:px-6">
+      <div className="mx-auto flex h-full max-w-[1440px] items-center gap-4 px-4 max-sm:gap-2 sm:px-6">
         <Lockup />
 
         {/* Always a spacer; the running title shows in it from tablet width up. */}

@@ -71,8 +71,10 @@ export async function checkFreeUser(userId: string, burst = 60): Promise<FreeSta
 }
 
 async function check(w: { subject: string; limit: number; signedIn: boolean }, burst: number): Promise<FreeState> {
-  // A burst guard, so a script cannot fire many requests before their costs land.
-  if (!allow(`burst:${w.subject}`, burst, 60_000)) return { ok: false, left: 1, signedIn: w.signedIn, subject: w.subject, reason: "burst" };
+  // A burst guard, so a script cannot fire many requests before their costs land. Each limit
+  // counts on its own: a text being rewritten in many small pieces must not use up the
+  // allowance for the question the reader asks next.
+  if (!allow(`burst:${burst}:${w.subject}`, burst, 60_000)) return { ok: false, left: 1, signedIn: w.signedIn, subject: w.subject, reason: "burst" };
   const s = await spent(w.subject);
   const left = Math.max(0, 1 - s.mine / w.limit);
   if (s.all >= FREE_USD_ALL) return { ok: false, left, signedIn: w.signedIn, subject: w.subject, reason: "everyone" };

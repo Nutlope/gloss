@@ -71,7 +71,7 @@ const PIECE_CHARS = 2600;
 const PIECE_PARTS = 12;
 
 /** Parts of the text to rewrite in one call, and where the first of them sits in the text. */
-export type Piece<L extends string = Simpler> = { level: L; items: SimpleItem[]; at: number };
+export type Piece<L extends string = Simpler> = { level: L; items: SimpleItem[]; at: number; tries?: number };
 
 /**
  * The parts not yet had or asked for, cut into pieces of neighbouring parts.
