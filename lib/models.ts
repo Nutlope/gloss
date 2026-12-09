@@ -78,4 +78,5 @@ export type StreamEvent =
   | { type: "content"; text: string }
   | { type: "usage"; usage: Usage }
   | { type: "done" }
-  | { type: "error"; text: string };
+  /** `busy`: Together asked to slow down (429, 503); asking again after a rest is the cure. */
+  | { type: "error"; text: string; busy?: boolean };

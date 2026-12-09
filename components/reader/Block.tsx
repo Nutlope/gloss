@@ -1,11 +1,14 @@
 "use client";
 
-import { memo, useState, type ReactNode } from "react";
-import { MessageCirclePlus } from "lucide-react";
+import { memo, useEffect, useRef, useState, type ReactNode } from "react";
+import { ArrowUpRight, MessageCirclePlus, Play } from "lucide-react";
 import type { Block as BlockT, Run } from "@/lib/article";
 
-/** `note`: a highlight with the reader's note, set only in the block where it ends. */
-export type Mark = { from: number; to: number; kind: "gloss" | "hl" | "pending"; id: string; color?: string; note?: boolean };
+/**
+ * `note`: a highlight with the reader's note, set only in the block where it ends.
+ * `term`: a word a newcomer would trip on, from the plain-words opening; its id is "t" and the term's index.
+ */
+export type Mark = { from: number; to: number; kind: "gloss" | "hl" | "pending" | "term"; id: string; color?: string; note?: boolean };
 
 type Props = {
   block: BlockT;
@@ -21,6 +24,14 @@ type Props = {
   /** A whole-text question was asked from here. */
   hasAt: boolean;
   onAsk: (blockId: string) => void;
+  /** The words shown instead of the author's, when the text is read simply. */
+  runs?: Run[];
+  /** Code stays as it is; this plain line sits above it instead. */
+  caption?: string;
+  /** Being rewritten at the level the reader chose. */
+  rewriting?: boolean;
+  /** A picture set in the margin beside its passage, on a wide screen. */
+  aside?: boolean;
 };
 
 function wrapRun(run: Run, text: string, key: string): ReactNode {
@@ -42,8 +53,7 @@ function wrapRun(run: Run, text: string, key: string): ReactNode {
  * marks that cover it. Offsets are over the block's plain text, the same
  * coordinates anchors use, so highlights never drift.
  */
-function segments(block: BlockT, marks: Mark[], activeGloss: string | null, hoverGloss: string | null, activeHighlight: string | null, fresh: string | null) {
-  const runs = block.runs;
+function segments(runs: Run[], marks: Mark[], activeGloss: string | null, hoverGloss: string | null, activeHighlight: string | null, fresh: string | null) {
   if (!marks.length) return runs.map((r, i) => wrapRun(r, r.text, String(i)));
 
   const bounds: number[] = [];
@@ -75,6 +85,7 @@ function segments(block: BlockT, marks: Mark[], activeGloss: string | null, hove
       continue;
     }
     const g = covering.filter((m) => m.kind === "gloss").map((m) => m.id);
+    const term = covering.find((m) => m.kind === "term");
     const hls = covering.filter((m) => m.kind === "hl");
     const h = hls.map((m) => m.id);
     const color = hls[hls.length - 1]?.color;
@@ -87,11 +98,19 @@ function segments(block: BlockT, marks: Mark[], activeGloss: string | null, hove
       g.length && activeGloss && g.includes(activeGloss) ? "is-active" : "",
       g.length && hoverGloss && g.includes(hoverGloss) ? "is-hover" : "",
       pending ? "m-pending" : "",
+      term ? "m-term" : "",
     ]
       .filter(Boolean)
       .join(" ");
     out.push(
-      <span key={key} className={cls} data-g={g.length ? g.join(" ") : undefined} data-h={h.length ? h.join(" ") : undefined} data-c={color && color !== "yellow" ? color : undefined}>
+      <span
+        key={key}
+        className={cls}
+        data-g={g.length ? g.join(" ") : undefined}
+        data-h={h.length ? h.join(" ") : undefined}
+        data-c={color && color !== "yellow" ? color : undefined}
+        data-t={term ? term.id.slice(1) : undefined}
+      >
         {wrapRun(run, text, "r")}
       </span>
     );
@@ -122,9 +141,17 @@ function repairSrc(src: string): string {
 
 function Picture({ src, alt }: { src: string; alt?: string }) {
   const [state, setState] = useState<"loading" | "ok" | "gone">("loading");
+  const ref = useRef<HTMLImageElement>(null);
+  const settle = (img: HTMLImageElement) => setState(img.naturalWidth === 0 || img.naturalWidth < 48 ? "gone" : "ok");
+  // A picture the server sent can finish loading before React is listening, so its load event is
+  // never heard: look once on mount, or it would stay invisible.
+  useEffect(() => {
+    if (ref.current?.complete) settle(ref.current);
+  }, []);
   if (state === "gone") return null;
   return (
     <img
+      ref={ref}
       src={repairSrc(src)}
       alt={alt ?? ""}
       loading="lazy"
@@ -132,9 +159,39 @@ function Picture({ src, alt }: { src: string; alt?: string }) {
       referrerPolicy="no-referrer"
       draggable={false}
       className={`fig-img${state === "ok" ? " is-loaded" : ""}`}
-      onLoad={(e) => (e.currentTarget.naturalWidth < 48 ? setState("gone") : setState("ok"))}
+      onLoad={(e) => settle(e.currentTarget)}
       onError={() => setState("gone")}
     />
+  );
+}
+
+/**
+ * A video from the page: its poster frame and a play button, and only once
+ * it is played, the player itself (YouTube without its tracking cookies).
+ */
+function Video({ video, poster, title }: { video: string; poster?: string; title?: string }) {
+  const [playing, setPlaying] = useState(false);
+  const yt = video.match(/[?&]v=([\w-]{6,20})/)?.[1];
+  const vm = video.match(/vimeo\.com\/(\d+)/)?.[1];
+  const embed = yt ? `https://www.youtube-nocookie.com/embed/${yt}?autoplay=1&rel=0` : vm ? `https://player.vimeo.com/video/${vm}?autoplay=1&dnt=1` : null;
+  const site = yt ? "YouTube" : vm ? "Vimeo" : "the web";
+  return (
+    <span className="fig-video">
+      {playing && embed ? (
+        <iframe src={embed} title={title ?? "Video"} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
+      ) : (
+        <button type="button" className="fig-video-poster" onClick={() => (embed ? setPlaying(true) : window.open(video, "_blank", "noopener"))} aria-label={`Play ${title ?? "the video"}`}>
+          {poster && <img src={poster} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" draggable={false} />}
+          <span className="fig-video-play" aria-hidden>
+            <Play size={22} fill="currentColor" strokeWidth={0} />
+          </span>
+          {title && <span className="fig-video-title">{title}</span>}
+        </button>
+      )}
+      <a href={video} target="_blank" rel="noopener noreferrer" className="fig-video-link">
+        Watch on {site} <ArrowUpRight size={12} />
+      </a>
+    </span>
   );
 }
 
@@ -168,12 +225,12 @@ function Table({ rows, head }: { rows: string[][]; head?: boolean }) {
   );
 }
 
-function BlockImpl({ block, n, first, marks, activeGloss, hoverGloss, activeHighlight, fresh, cursor, hasAt, onAsk }: Props) {
+function BlockImpl({ block, n, first, marks, activeGloss, hoverGloss, activeHighlight, fresh, cursor, hasAt, onAsk, runs, caption, rewriting, aside }: Props) {
   const Tag = block.type === "h2" ? "h2" : block.type === "h3" ? "h3" : block.type === "figure" ? "figure" : "div";
-  const content = segments(block, marks, activeGloss, hoverGloss, activeHighlight, fresh);
+  const content = segments(runs ?? block.runs, marks, activeGloss, hoverGloss, activeHighlight, fresh);
   return (
     <Tag
-      className={`blk${first ? " is-first" : ""}${cursor ? " is-cursor" : ""}`}
+      className={`blk${first ? " is-first" : ""}${cursor ? " is-cursor" : ""}${rewriting ? " is-rewriting" : ""}${runs || caption ? " is-simple" : ""}${aside ? " is-aside" : ""}`}
       data-block={block.id}
       data-type={block.type}
       data-n={n}
@@ -194,9 +251,24 @@ function BlockImpl({ block, n, first, marks, activeGloss, hoverGloss, activeHigh
           {n}
         </button>
       )}
-      {block.type === "figure" && block.src && <Picture src={block.src} alt={block.alt} />}
+      {caption && (
+        <span className="code-plain" key={caption}>
+          {caption}
+        </span>
+      )}
+      {block.type === "figure" && block.video && <Video video={block.video} poster={block.src} title={block.alt} />}
       {block.type === "table" && block.rows ? (
         <Table rows={block.rows} head={block.head} />
+      ) : block.type === "figure" && block.src && !block.video ? (
+        // The same frame whether the picture stands in the column or beside it in the margin, so moving it never reloads it.
+        <span className="fig-wrap">
+          <span className="fig-in">
+            <span className="fig-frame">
+              <Picture src={block.src} alt={block.alt} />
+            </span>
+            {block.runs.length > 0 && <figcaption className="blk-text">{content}</figcaption>}
+          </span>
+        </span>
       ) : block.type === "figure" ? (
         block.runs.length > 0 && <figcaption className="blk-text">{content}</figcaption>
       ) : (
@@ -208,6 +280,7 @@ function BlockImpl({ block, n, first, marks, activeGloss, hoverGloss, activeHigh
 
 export const Block = memo(BlockImpl, (a, b) => {
   if (a.block !== b.block || a.n !== b.n || a.first !== b.first || a.cursor !== b.cursor || a.hasAt !== b.hasAt) return false;
+  if (a.runs !== b.runs || a.caption !== b.caption || a.rewriting !== b.rewriting || a.aside !== b.aside) return false;
   if (a.onAsk !== b.onAsk) return false;
   if (a.marks.length !== b.marks.length) return false;
   for (let i = 0; i < a.marks.length; i++) {

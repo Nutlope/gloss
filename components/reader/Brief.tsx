@@ -1,17 +1,17 @@
 "use client";
 
-import { Show, SignInButton } from "@clerk/nextjs";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, ChevronDown, RotateCcw } from "lucide-react";
-import { fetchBrief, openKeyMenu } from "@/lib/ask";
+import { fetchBrief } from "@/lib/ask";
 import type { DocIndex } from "@/lib/doc";
 import { MODELS, modelOf } from "@/lib/models";
 import { useStore } from "@/lib/store";
 import { Answer } from "./Answer";
+import { OutOfFree } from "./OutOfFree";
 import { fmtCost, useReader } from "./context";
 
 /**
- * The brief: a two-sentence gist, the load-bearing claims with citations,
+ * The brief: a two-sentence summary, the load-bearing claims with citations,
  * what to keep in mind before relying on them, and a map of the text's movements. The map also labels the rail and the top bar.
  */
 export function Brief() {
@@ -35,7 +35,7 @@ export function Brief() {
             Gloss this text
             <ArrowRight size={15} strokeWidth={2} className="translate-y-px text-ink-4 transition-[transform,color] duration-300 ease-[var(--ease-out)] group-hover:translate-x-1 group-hover:text-rubric-text" aria-hidden />
           </span>
-          <span className="mt-1.5 block truncate text-[13px] leading-snug text-ink-3">The gist, the key claims and a map, before you start</span>
+          <span className="mt-1.5 block truncate text-[13px] leading-snug text-ink-3">A summary, the key claims and a map, before you start</span>
         </span>
         <kbd className="hidden sm:inline">B</kbd>
       </button>
@@ -44,24 +44,12 @@ export function Brief() {
 
   if (brief.status === "loading") return <BriefLoading ix={ix} />;
 
+  if (brief.status === "error" && brief.needKey) return <OutOfFree why={brief.why} className="mt-6" />;
+
   if (brief.status === "error") {
     return (
       <div className="mt-6 flex flex-wrap items-center gap-3 rounded-[16px] border border-rule px-4 py-3.5 text-[13.5px]">
         <p className="text-rubric-text">{brief.error}</p>
-        {brief.needKey && (
-          <>
-            <button type="button" onClick={openKeyMenu} className="font-medium text-ink underline decoration-rule-strong underline-offset-4">
-              Add your Together key
-            </button>
-            <Show when="signed-out">
-              <SignInButton mode="modal">
-                <button type="button" className="font-medium text-ink underline decoration-rule-strong underline-offset-4">
-                  Sign in
-                </button>
-              </SignInButton>
-            </Show>
-          </>
-        )}
         <button type="button" onClick={() => fetchBrief(ix)} className="font-medium text-ink underline decoration-rule-strong underline-offset-4">
           Try again
         </button>
@@ -87,7 +75,7 @@ export function Brief() {
         <ChevronDown size={16} className={`ml-auto text-ink-3 transition-transform duration-300 ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
-        <div className="rise border-t border-rule pb-5 pt-4" style={{ animationDuration: "0.45s" }}>
+        <div className="rise border-t border-rule pb-5 pt-4">
           <div className="gloss-body !text-[16px] !leading-[1.6] text-pretty">
             <Answer text={data.gist} />
           </div>
@@ -97,7 +85,7 @@ export function Brief() {
               <h3 className="mb-2.5 mt-6 text-[12.5px] font-medium text-ink-3">Key claims</h3>
               <ol className="space-y-2.5">
                 {data.claims.map((c, i) => (
-                  <li key={i} className="rise grid grid-cols-[1.4rem_minmax(0,1fr)] text-[14.5px] leading-[1.5] text-ink" style={{ animationDuration: "0.5s", animationDelay: `${120 + i * 60}ms` }}>
+                  <li key={i} className="rise grid grid-cols-[1.4rem_minmax(0,1fr)] text-[14.5px] leading-[1.5] text-ink" style={{ animationDelay: `${60 + i * 40}ms` }}>
                     <span className="font-serif text-[14px] leading-[1.55] tabular-nums text-ink-4">{i + 1}</span>
                     <span className="gloss-body !text-[14.5px]">
                       <Answer text={c.cite ? `${c.text} [¶${c.cite}]` : c.text} />
@@ -113,7 +101,7 @@ export function Brief() {
               <h3 className="mb-2.5 mt-6 text-[12.5px] font-medium text-ink-3">Keep in mind</h3>
               <ul className="space-y-2.5">
                 {caveats.map((c, i) => (
-                  <li key={i} className="rise grid grid-cols-[1.4rem_minmax(0,1fr)] text-[14.5px] leading-[1.5] text-ink-2" style={{ animationDuration: "0.5s", animationDelay: `${200 + i * 60}ms` }}>
+                  <li key={i} className="rise grid grid-cols-[1.4rem_minmax(0,1fr)] text-[14.5px] leading-[1.5] text-ink-2" style={{ animationDelay: `${100 + i * 40}ms` }}>
                     <span aria-hidden className="mt-[0.6em] size-[5px] rounded-full bg-rubric/70" />
                     <span className="gloss-body !text-[14.5px]">
                       <Answer text={c.cite ? `${c.text} [¶${c.cite}]` : c.text} />
@@ -132,7 +120,7 @@ export function Brief() {
                   const next = data.sections[i + 1]?.start;
                   const end = next ? next - 1 : ix.byNumber.size;
                   return (
-                    <li key={i} className="rise" style={{ animationDuration: "0.45s", animationDelay: `${260 + i * 40}ms` }}>
+                    <li key={i} className="rise" style={{ animationDelay: `${140 + i * 30}ms` }}>
                       <button
                         type="button"
                         onClick={() => jumpTo(s.start)}

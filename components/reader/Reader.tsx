@@ -4,10 +4,11 @@ import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowUpRight, X } from "lucide-react";
 import { blockEl, selectBlock, spanIn } from "@/lib/anchor";
-import { displayArticle, isHeading, readingMinutes, titleClass, type Article } from "@/lib/article";
+import { displayArticle, inlineMd, isHeading, readingMinutes, titleClass, type Article, type Run } from "@/lib/article";
 import { ARTICLE_QUESTIONS } from "@/lib/actions";
-import { SAMPLE_QUESTIONS } from "@/lib/samples";
-import { fetchBrief } from "@/lib/ask";
+import { SAMPLE_QUESTIONS } from "@/lib/sample-meta";
+import { fetchBrief, LOW_FREE, openKeyMenu, readApiKey, resumeAfterKey } from "@/lib/ask";
+import { useAuth } from "@clerk/nextjs";
 import { BRAND } from "@/lib/brand";
 import { indexArticle } from "@/lib/doc";
 import { fetchText } from "@/lib/sync";
@@ -28,6 +29,12 @@ import { Notebook } from "./Notebook";
 import { Peek, Shortcuts, Toast } from "./Overlays";
 import { Rail } from "./Rail";
 import { TopBar } from "./TopBar";
+import { ExtensionLine, PrimerCard, TermCard, type TermAt } from "./Simple";
+import { Lightbox } from "./Lightbox";
+import { Dock } from "@/components/ui/Dock";
+import { useFigures } from "./figures";
+import { findTerms, type Simpler } from "@/lib/simple";
+import { loadSimple, nudge, partsOf, pause, resume, retryLevel, retryPrimer, setLevel, setWords, stepLevel, useSimple, useSimpleEntry, useTerms } from "@/lib/simplify";
 
 export function Reader({ id, initial }: { id: string; initial: Article | null }) {
   const [article, setArticle] = useState<Article | null>(initial);
@@ -77,11 +84,13 @@ export function Reader({ id, initial }: { id: string; initial: Article | null })
   if (missing)
     return (
       <main className="grid min-h-dvh place-items-center px-6 text-center">
-        <div>
-          <GlossWordmark />
+        <div className="max-w-[30rem]">
+          <span className="inline-flex justify-center">
+            <GlossWordmark />
+          </span>
           <p className="mt-6 font-serif text-[26px] text-ink">This text is not on this device.</p>
           <p className="mt-2 text-[14px] text-ink-3">Imported texts live in the browser that imported them, or in your account when you are signed in.</p>
-          <Link href="/" className="mt-6 inline-flex h-10 items-center rounded-full bg-ink px-5 text-[14px] font-medium text-bg">
+          <Link href="/library" className="mt-6 inline-flex h-10 items-center rounded-full bg-ink px-5 text-[14px] font-medium text-bg">
             Back to the library
           </Link>
         </div>
@@ -116,7 +125,7 @@ function ReaderInner({ article }: { article: Article }) {
   const [current, setCurrent] = useState<string | null>(null);
   const [pastTitle, setPastTitle] = useState(false);
   const [openHl, setOpenHl] = useState<OpenHighlight | null>(null);
-  const [toast, setToast] = useState<null | { kind: "resume"; n: number } | { kind: "hint" }>(null);
+  const [toast, setToast] = useState<null | { kind: "resume"; n: number } | { kind: "hint" } | { kind: "extension" } | { kind: "low" }>(null);
 
   const glosses = useGlosses(articleId);
   const highlights = useHighlights(articleId);
@@ -138,10 +147,53 @@ function ReaderInner({ article }: { article: Article }) {
   const wide = useMedia("(min-width: 1080px)", true);
   const withRail = useMedia("(min-width: 1260px)", true);
 
+  /* ---------------- explained simply ---------------- */
+
+  // Read from this device before the first paint, so a text left in plain English opens that way.
+  useLayoutEffect(() => void loadSimple(articleId), [articleId]);
+  const simple = useSimpleEntry(articleId);
+  const words = useSimple((s) => s.words);
+  const terms = useTerms(articleId);
+  const level = simple.level;
+  const showPrimer = level !== "original" || simple.primer !== undefined;
+
+  /** What each block shows when the text is read simply: its rewritten words, or a plain line over code. */
+  const shown = useMemo(() => {
+    const out = new Map<string, { runs?: Run[]; caption?: string; rewriting?: boolean; text?: string }>();
+    if (level === "original") return out;
+    const { keyOf } = partsOf(ix);
+    const texts = simple.text[level];
+    for (const b of article.blocks) {
+      const k = keyOf.get(b.id);
+      if (!k) continue;
+      const t = texts[k];
+      if (!t) {
+        // An error at another level says nothing about this one.
+        if (simple.error?.level !== level) out.set(b.id, { rewriting: true });
+        continue;
+      }
+      if (b.type === "pre") out.set(b.id, { caption: t });
+      else {
+        const runs = inlineMd(t);
+        out.set(b.id, { runs, text: runs.map((r) => r.text).join("") });
+      }
+    }
+    return out;
+  }, [level, simple.text, simple.error, ix, article.blocks]);
+
+  /** The text each block shows, and the level it shows it at: what a selection is measured against. */
+  const viewRef = useRef({ texts: ix.texts, shownAs: (_: string): Simpler | undefined => undefined });
+  viewRef.current = {
+    texts: shown.size ? new Map([...ix.texts].map(([id, t]) => [id, shown.get(id)?.text ?? t])) : ix.texts,
+    shownAs: (id: string) => (level !== "original" && shown.get(id)?.text !== undefined ? level : undefined),
+  };
+
   // Reset per-article UI when the article changes.
   useEffect(() => {
     setUI({ activeGloss: null, hoverGloss: null, activeHighlight: null, pending: null, cursor: null, notebookOpen: false });
   }, [articleId, setUI]);
+
+  const currentRef = useRef<string | null>(null);
 
   /* ---------------- navigation ---------------- */
 
@@ -174,12 +226,15 @@ function ReaderInner({ article }: { article: Article }) {
         }
         peekTimer.current = setTimeout(() => setPeekState({ n, rect }), 220);
       },
+      view: () => viewRef.current,
+      focus: () => currentRef.current,
     }),
     [ix, jumpToBlock]
   );
 
   /* ---------------- marks per block ---------------- */
 
+  const firstPara = useMemo(() => article.blocks.find((b) => b.type === "p" && (ix.texts.get(b.id)?.length ?? 0) >= 180)?.id, [article.blocks, ix]);
   const marksByBlock = useMemo(() => {
     const map = new Map<string, Mark[]>();
     const add = (blockId: string, m: Mark) => {
@@ -187,26 +242,66 @@ function ReaderInner({ article }: { article: Article }) {
       list.push(m);
       map.set(blockId, list);
     };
-    const place = (a: Anchor, kind: Mark["kind"], id: string, color?: string, note?: boolean) => {
+    // An anchor counts the words of the version it was made on, so it is marked only where that version shows.
+    const version = (blockId: string) => (shown.get(blockId)?.text !== undefined ? level : undefined);
+    const textOf = (blockId: string) => shown.get(blockId)?.text ?? ix.texts.get(blockId) ?? "";
+    // A rewrite can come back worded differently (on another device, or after this one let it go):
+    // an anchor made on one is found again by its words, and left out when they are gone.
+    const fit = (a: Anchor): Anchor | null => {
+      if (!a.view) return a;
+      const si = ix.order.get(a.start.b);
+      const ei = ix.order.get(a.end.b);
+      if (si === undefined || ei === undefined) return null;
+      const parts: string[] = [];
+      for (let i = si; i <= ei; i++) {
+        const t = textOf(article.blocks[i].id);
+        parts.push(t.slice(i === si ? a.start.o : 0, i === ei ? a.end.o : t.length));
+      }
+      const quote = a.quote.trim();
+      if (parts.join("\n\n").trim() === quote) return a;
+      if (a.start.b !== a.end.b || !quote) return null;
+      const at = textOf(a.start.b).indexOf(quote);
+      return at < 0 ? null : { ...a, start: { b: a.start.b, o: at }, end: { b: a.end.b, o: at + quote.length } };
+    };
+    const place = (anchor: Anchor, kind: Mark["kind"], id: string, color?: string, note?: boolean) => {
+      const a = fit(anchor);
+      if (!a) return;
       const si = ix.order.get(a.start.b) ?? 0;
       const ei = ix.order.get(a.end.b) ?? si;
       for (let i = si; i <= ei; i++) {
         const b = article.blocks[i];
-        const span = spanIn(a, b.id, ix.texts.get(b.id)?.length ?? 0, ix.order);
+        if (version(b.id) !== a.view) continue;
+        const span = spanIn(a, b.id, textOf(b.id).length, ix.order);
         if (span) add(b.id, { from: span[0], to: span[1], kind, id, color, ...(note && b.id === a.end.b ? { note } : {}) });
       }
     };
     for (const h of highlights) place(h.anchor, "hl", h.id, h.color, Boolean(h.note));
     for (const g of glosses) if (g.anchor) place(g.anchor, "gloss", g.id);
     if (pending) place(pending, "pending", "pending");
+    // Hard words: each one underlined where it first appears in a section, never in code.
+    if (words && terms.length) {
+      let seen = new Set<number>();
+      for (const b of article.blocks) {
+        if (isHeading(b)) {
+          seen = new Set();
+          continue;
+        }
+        if (b.type === "pre" || b.type === "table" || (b.type === "figure" && !b.runs.length)) continue;
+        // The drop cap sets the first letter apart: a word starting there would be underlined without it.
+        for (const hit of findTerms(textOf(b.id), terms, seen, b.id === firstPara ? 1 : 0)) {
+          seen.add(hit.i);
+          add(b.id, { from: hit.from, to: hit.to, kind: "term", id: `t${hit.i}` });
+        }
+      }
+    }
+    for (const list of map.values()) list.sort((x, y) => x.from - y.from);
     return map;
-  }, [glosses, highlights, pending, ix, article.blocks]);
+  }, [glosses, highlights, pending, ix, article.blocks, shown, level, words, terms, firstPara]);
 
   const notes = useMemo(() => highlights.filter((h) => h.note), [highlights]);
   const openNote = useCallback((h: { id: string; anchor: Anchor }) => setOpenHl({ id: h.id, anchor: h.anchor, at: Date.now(), note: true }), []);
   const atBlocks = useMemo(() => new Set(glosses.filter((g) => !g.anchor && g.at).map((g) => g.at!)), [glosses]);
   // The drop cap goes on the first real paragraph, not a one-line caption or credit.
-  const firstPara = useMemo(() => article.blocks.find((b) => b.type === "p" && (ix.texts.get(b.id)?.length ?? 0) >= 180)?.id, [article.blocks, ix]);
 
   const onAskBlock = useCallback(
     (blockId: string) => {
@@ -218,7 +313,6 @@ function ReaderInner({ article }: { article: Article }) {
 
   /* ---------------- reading position ---------------- */
 
-  const currentRef = useRef<string | null>(null);
   // Whole-text answers sit beside the first paragraph that starts on screen, so they open in view.
   const askAnchor = useCallback(() => {
     if (articleEl) {
@@ -259,6 +353,8 @@ function ReaderInner({ article }: { article: Article }) {
       if (id !== currentRef.current) {
         currentRef.current = id;
         setCurrent(id);
+        // A long text is rewritten as it is read: what is now near gets asked for.
+        nudge(articleId);
         if (useStore.getState().focusMode && id) setUI({ cursor: id });
       }
       if (saveT) clearTimeout(saveT);
@@ -317,11 +413,115 @@ function ReaderInner({ article }: { article: Article }) {
     }
   }, [hydrated, articleEl, articleId, ix, jumpToBlock, setUI]);
 
+  // A text last read simply picks up where its rewriting left off; /read/x?simple=five opens it that way.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("simple");
+    if (q === "plain" || q === "five") {
+      window.history.replaceState(null, "", window.location.pathname);
+      requestAnimationFrame(() => setLevel(ix, q, () => currentRef.current));
+    } else resume(ix, () => currentRef.current);
+    return () => pause(ix.article.id);
+  }, [ix]);
+
+  /* ---------------- hard words on hover ---------------- */
+
+  const [termAt, setTermAt] = useState<TermAt | null>(null);
+  const termTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const holdTerm = useCallback(() => termTimer.current && clearTimeout(termTimer.current), []);
+  const leaveTerm = useCallback(() => {
+    if (termTimer.current) clearTimeout(termTimer.current);
+    termTimer.current = setTimeout(() => setTermAt(null), 160);
+  }, []);
+  const jumpToTerm = useCallback(
+    (i: number) => {
+      const el = articleEl?.querySelector<HTMLElement>(`[data-t="${i}"]`);
+      if (!el) return;
+      const top = el.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.32;
+      window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+      el.classList.remove("is-found");
+      void el.offsetWidth;
+      el.classList.add("is-found");
+      setTimeout(() => el.classList.remove("is-found"), 1800);
+      // Once the page has come to rest, the word's meaning opens beside it: on a phone there is no hover to show it.
+      let shown = false;
+      const show = () => {
+        if (shown) return;
+        shown = true;
+        holdTerm();
+        setTermAt({ i, el });
+      };
+      if (Math.abs(window.scrollY - Math.max(0, top)) < 4) show();
+      else {
+        window.addEventListener("scrollend", show, { once: true });
+        setTimeout(() => {
+          window.removeEventListener("scrollend", show);
+          show();
+        }, 900);
+      }
+    },
+    [articleEl, holdTerm]
+  );
+
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(null), toast.kind === "hint" ? 9000 : 6000);
+    const t = setTimeout(() => setToast(null), toast.kind === "resume" ? 6000 : 9000);
     return () => clearTimeout(t);
   }, [toast]);
+
+  // The first time someone reads a text more simply here, on a computer without the extension: it does this on any website.
+  useEffect(() => {
+    if (level === "original") return;
+    try {
+      if (localStorage.getItem("gloss:extension-tip") || document.documentElement.dataset.glossExtension) return;
+      if (!matchMedia("(hover: hover) and (min-width: 768px)").matches) return;
+    } catch {
+      return;
+    }
+    const t = setTimeout(() => {
+      // Not while something went wrong, such as the free reading running out.
+      if (useSimple.getState().by[ix.article.id]?.error) return;
+      setToast((now) => now ?? { kind: "extension" });
+      try {
+        localStorage.setItem("gloss:extension-tip", "1");
+      } catch {}
+    }, 6000);
+    return () => clearTimeout(t);
+  }, [level, ix]);
+
+  // A key saved in the key menu, or signing in (which doubles the free reading): what stopped for want of one starts again.
+  const resumeStopped = useCallback(() => {
+    setToast((t) => (t?.kind === "low" ? null : t));
+    resumeAfterKey(ix);
+    const e = useSimple.getState().by[ix.article.id];
+    if (e?.primer?.status === "error" && e.primer.needKey) retryPrimer(ix);
+    if (e?.error?.needKey) retryLevel(ix, () => currentRef.current);
+  }, [ix]);
+  useEffect(() => {
+    window.addEventListener("gloss:key-saved", resumeStopped);
+    return () => window.removeEventListener("gloss:key-saved", resumeStopped);
+  }, [resumeStopped]);
+  const { isSignedIn } = useAuth();
+  const wasSignedIn = useRef(isSignedIn);
+  useEffect(() => {
+    if (wasSignedIn.current === false && isSignedIn) resumeStopped();
+    wasSignedIn.current = isSignedIn;
+  }, [isSignedIn, resumeStopped]);
+
+  // Once a day, when the free reading on the shared key is nearly spent: before it runs out, not after.
+  useEffect(() => {
+    const onFree = (e: Event) => {
+      const left = (e as CustomEvent<number>).detail;
+      if (!(left > 0 && left <= LOW_FREE) || readApiKey()) return;
+      const day = new Date().toISOString().slice(0, 10);
+      try {
+        if (localStorage.getItem("gloss:low-note") === day) return;
+        localStorage.setItem("gloss:low-note", day);
+      } catch {}
+      setToast((now) => now ?? { kind: "low" });
+    };
+    window.addEventListener("gloss:free", onFree);
+    return () => window.removeEventListener("gloss:free", onFree);
+  }, []);
 
   const dismissHint = () => {
     try {
@@ -336,6 +536,12 @@ function ReaderInner({ article }: { article: Article }) {
     const sel = window.getSelection();
     if (sel && !sel.isCollapsed) return;
     const t = e.target as HTMLElement;
+    const term = t.closest<HTMLElement>("[data-t]");
+    if (term && !t.closest("[data-g], [data-h]")) {
+      holdTerm();
+      setTermAt({ i: Number(term.dataset.t), el: term });
+      return;
+    }
     const g = t.closest<HTMLElement>("[data-g]");
     if (g?.dataset.g) {
       const ids = g.dataset.g.split(" ");
@@ -352,6 +558,12 @@ function ReaderInner({ article }: { article: Article }) {
   };
 
   const onTextOver = (e: React.MouseEvent) => {
+    const t = (e.target as HTMLElement).closest<HTMLElement>("[data-t]");
+    if (t) {
+      holdTerm();
+      const i = Number(t.dataset.t);
+      if (termAt?.el !== t) termTimer.current = setTimeout(() => setTermAt({ i, el: t }), termAt ? 0 : 140);
+    } else if (termAt) leaveTerm();
     const g = (e.target as HTMLElement).closest<HTMLElement>("[data-g]");
     const id = g?.dataset.g?.split(" ").pop() ?? null;
     if (id !== useStore.getState().hoverGloss) setUI({ hoverGloss: id });
@@ -436,6 +648,14 @@ function ReaderInner({ article }: { article: Article }) {
         case "n":
           setUI({ notebookOpen: !st.notebookOpen });
           break;
+        case "e":
+        case "E":
+          stepLevel(ix, e.shiftKey ? -1 : 1, () => currentRef.current);
+          break;
+        case "w":
+        case "W":
+          setWords(!useSimple.getState().words);
+          break;
         case "f":
           setUI({ focusMode: !st.focusMode, cursor: st.cursor ?? currentRef.current });
           break;
@@ -469,6 +689,8 @@ function ReaderInner({ article }: { article: Article }) {
   /* ---------------- layout ---------------- */
 
   const gutter = withRail ? GUTTER_WIDE : GUTTER_MID;
+  // Pictures move beside their passage while the margin is there to hold them.
+  const asides = useFigures(articleEl, ix, wide && !focusMode);
 
   const paraCount = ix.byNumber.size;
   // A short line above the title: where this came from.
@@ -480,7 +702,7 @@ function ReaderInner({ article }: { article: Article }) {
       <div className={`${focusMode ? "focus-mode" : ""} ${showNumbers ? "" : "hide-nums"} ${notebookOpen ? "nb-open" : ""}`}>
         <TopBar currentN={current ? ix.numbers.get(current) ?? null : null} pastTitle={pastTitle} listenFrom={askAnchor} />
 
-        <main className="relative z-[1] px-4 pb-10 pt-[calc(var(--topbar-h)+64px)] sm:px-6">
+        <main className="reader-main relative z-[1] px-4 pb-10 pt-[calc(var(--topbar-h)+64px)] sm:px-6">
           <div className="reader-grid">
             <div className="rg-rail relative">
               <div className="sticky top-[calc(var(--topbar-h)+28px)] h-[calc(100dvh-var(--topbar-h)-64px)]">{withRail && showRail && <Rail articleEl={articleEl} />}</div>
@@ -489,26 +711,21 @@ function ReaderInner({ article }: { article: Article }) {
 
             <div className="min-w-0">
               <header className="mb-14">
-                {kicker && (
-                  <p className="focus-hide rise mb-6 flex items-center gap-2 text-[13px] font-medium text-ink-3">
-                    <span aria-hidden className="size-1.5 rounded-full bg-[var(--rubric)]" />
-                    <span className="truncate">{kicker}</span>
-                  </p>
-                )}
-                <h1 className={`rise font-serif font-[380] tracking-[-0.022em] text-ink text-balance [font-variation-settings:'opsz'_72] ${titleClass(article.title)}`} style={{ animationDelay: "40ms" }}>
+                <h1 className={`font-serif font-[380] tracking-[-0.022em] text-ink text-balance [font-variation-settings:'opsz'_72] ${titleClass(article.title)}`}>
                   {article.title}
                 </h1>
                 {article.dek && (
-                  <p className="focus-hide rise mt-5 max-w-[38rem] text-[clamp(1.05rem,1.7vw,1.19rem)] leading-[1.55] text-ink-2 text-pretty" style={{ animationDelay: "90ms" }}>
+                  <p className="focus-hide mt-5 max-w-[38rem] text-[clamp(1.05rem,1.7vw,1.19rem)] leading-[1.55] text-ink-2 text-pretty">
                     {article.dek}
                   </p>
                 )}
 
                 {/* Byline: who and when on one line, how long underneath, the original on the right. */}
-                <div className="focus-hide rise mt-8 flex items-center gap-4 border-t border-rule pt-5" style={{ animationDelay: "140ms" }}>
+                <div className="focus-hide mt-8 flex items-center gap-4 border-t border-rule pt-5">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[14.5px] leading-snug text-ink">
                       {article.author ? <span className="font-medium">{article.author}</span> : <span className="font-medium">{kicker ?? "Untitled source"}</span>}
+                      {article.author && kicker && !article.author.includes(kicker) && <span className="text-ink-3">{`  \u00b7  ${kicker}`}</span>}
                       {article.published && <span className="text-ink-3">{`  \u00b7  ${article.published}`}</span>}
                     </p>
                     <p className="mt-1 text-[13px] leading-snug text-ink-3">
@@ -527,28 +744,47 @@ function ReaderInner({ article }: { article: Article }) {
                   )}
                 </div>
                 <CarefulRead article={article} />
-                <div className="focus-hide rise" style={{ animationDelay: "200ms" }}>
+                {showPrimer && (
+                  <div className="focus-hide mt-5">
+                    <PrimerCard onTerm={jumpToTerm} />
+                  </div>
+                )}
+                <div className="focus-hide">
                   <Brief />
                 </div>
               </header>
 
               <div ref={setArticleEl} className="prose-read" onClick={onTextClick} onMouseOver={onTextOver} onMouseLeave={() => setUI({ hoverGloss: null })}>
-                {article.blocks.map((b) => (
-                  <Block
-                    key={b.id}
-                    block={b}
-                    n={ix.numbers.get(b.id)}
-                    first={b.id === firstPara}
-                    marks={marksByBlock.get(b.id) ?? EMPTY}
-                    activeGloss={activeGloss}
-                    hoverGloss={hoverGloss}
-                    activeHighlight={activeHighlight}
-                    fresh={enteringHighlight ?? enteringGloss}
-                    cursor={cursor === b.id}
-                    hasAt={atBlocks.has(b.id)}
-                    onAsk={onAskBlock}
-                  />
-                ))}
+                {pictureRuns(article.blocks).map((run) => {
+                  const one = (b: (typeof run)[number]) => (
+                    <Block
+                      key={b.id}
+                      block={b}
+                      n={ix.numbers.get(b.id)}
+                      first={b.id === firstPara}
+                      marks={marksByBlock.get(b.id) ?? EMPTY}
+                      activeGloss={activeGloss}
+                      hoverGloss={hoverGloss}
+                      activeHighlight={activeHighlight}
+                      fresh={enteringHighlight ?? enteringGloss}
+                      cursor={cursor === b.id}
+                      hasAt={atBlocks.has(b.id)}
+                      onAsk={onAskBlock}
+                      runs={shown.get(b.id)?.runs}
+                      caption={shown.get(b.id)?.caption}
+                      rewriting={shown.get(b.id)?.rewriting}
+                      aside={asides.has(b.id)}
+                    />
+                  );
+                  // Pictures that follow one another become one spread: the first large, the rest beside it.
+                  return run.length > 1 ? (
+                    <div key={`run-${run[0].id}`} className="fig-run" data-count={Math.min(run.length, 5)}>
+                      {run.map(one)}
+                    </div>
+                  ) : (
+                    one(run[0])
+                  );
+                })}
               </div>
 
               <footer className="focus-hide mt-16 border-t border-rule pt-10 text-[13.5px] leading-relaxed text-ink-3">
@@ -556,6 +792,7 @@ function ReaderInner({ article }: { article: Article }) {
                   ❦
                 </p>
                 {article.source && <p>From {article.source}.</p>}
+                <ExtensionLine className="mt-1" />
                 <p className="mt-1">
                   Glosses are powered by DeepSeek V4.1 Flash, served by{" "}
                   <a href={BRAND.togetherUrl} target="_blank" rel="noopener noreferrer" className="text-ink-2 underline decoration-rule-strong underline-offset-4 hover:text-ink">
@@ -577,7 +814,18 @@ function ReaderInner({ article }: { article: Article }) {
             </div>
 
             <div className="rg-gutter" aria-hidden />
-            <div className="rg-margin min-w-0">{wide && <Margin glosses={glosses} notes={notes} articleEl={articleEl} gutter={gutter} onOpenNote={openNote} />}</div>
+            <div className="rg-margin min-w-0">
+              {wide && (
+                <Margin
+                  glosses={glosses}
+                  notes={notes}
+                  articleEl={articleEl}
+                  gutter={gutter}
+                  onOpenNote={openNote}
+                  asides={asides}
+                />
+              )}
+            </div>
           </div>
         </main>
 
@@ -591,11 +839,14 @@ function ReaderInner({ article }: { article: Article }) {
         )}
 
         <Lens rootEl={articleEl} openHighlight={openHl} />
+        <Lightbox rootEl={articleEl} />
         <ListenBar />
         <SignInNudge />
         <Notebook />
         <Peek peek={peek} />
+        <TermCard at={termAt} terms={terms} onEnter={holdTerm} onLeave={leaveTerm} />
         <Shortcuts />
+        <Dock shortcuts />
         {!wide && <GlossSheet />}
 
         {toast?.kind === "resume" && (
@@ -611,6 +862,29 @@ function ReaderInner({ article }: { article: Article }) {
             >
               Start over
             </button>
+          </Toast>
+        )}
+        {toast?.kind === "low" && (
+          <Toast onClose={() => setToast(null)}>
+            <span>Today&apos;s free reading is almost used up.</span>
+            <button
+              type="button"
+              onClick={() => {
+                setToast(null);
+                openKeyMenu();
+              }}
+              className="font-medium underline decoration-lens-mute underline-offset-4"
+            >
+              Add your key
+            </button>
+          </Toast>
+        )}
+        {toast?.kind === "extension" && (
+          <Toast onClose={() => setToast(null)}>
+            <span>Gloss for Chrome does this on any website.</span>
+            <Link href="/extension" className="font-medium underline decoration-lens-mute underline-offset-4">
+              Get the extension
+            </Link>
           </Toast>
         )}
         {toast?.kind === "hint" && (
@@ -630,6 +904,18 @@ function ReaderInner({ article }: { article: Article }) {
 }
 
 const EMPTY: Mark[] = [];
+
+/** Blocks in reading order, with pictures that follow one another (no words between them) held together. */
+function pictureRuns(blocks: Article["blocks"]): Article["blocks"][] {
+  const out: Article["blocks"][] = [];
+  const isPic = (b: Article["blocks"][number]) => b.type === "figure" && !b.video && Boolean(b.src);
+  for (const b of blocks) {
+    const last = out[out.length - 1];
+    if (last && isPic(b) && isPic(last[last.length - 1])) last.push(b);
+    else out.push([b]);
+  }
+  return out;
+}
 
 /** Under 1080px there is no margin, so the active gloss rises as a sheet. */
 function GlossSheet() {

@@ -8,6 +8,7 @@
  * 4. enable_thinking:false keeps reasoners from spending the budget thinking.
  *    Verified per model on 2026-10-08 with the full sample article (11k tokens).
  */
+import "server-only";
 
 export const TOGETHER_URL = "https://api.together.xyz/v1/chat/completions";
 export const APP_UA = "Gloss/0.1";
@@ -96,7 +97,7 @@ export async function* streamChat(req: {
   }
 
   if (!res.ok || !res.body) {
-    yield { type: "error", text: errorMessage(res.status, await res.text().catch(() => "")) };
+    yield { type: "error", text: errorMessage(res.status, await res.text().catch(() => "")), busy: res.status === 429 || res.status === 503 };
     return;
   }
 
@@ -169,7 +170,7 @@ export async function completeJSON<T>(req: {
   signal?: AbortSignal;
   /** Let the model reason before it answers, for checking a text against itself. Its thinking spends from maxTokens. */
   thinking?: boolean;
-}): Promise<{ ok: true; data: T; usage: Usage } | { ok: false; error: string }> {
+}): Promise<{ ok: true; data: T; usage: Usage } | { ok: false; error: string; busy?: boolean }> {
   const model: ModelEntry = MODELS[req.model];
   const apiKey = req.apiKey?.trim() || process.env.TOGETHER_API_KEY;
   if (!apiKey) return { ok: false, error: "No Together API key. Set TOGETHER_API_KEY, or add your own key." };
@@ -193,7 +194,7 @@ export async function completeJSON<T>(req: {
     return { ok: false, error: `Could not reach Together: ${String(e)}` };
   }
   const body = await res.text();
-  if (!res.ok) return { ok: false, error: errorMessage(res.status, body) };
+  if (!res.ok) return { ok: false, error: errorMessage(res.status, body), busy: res.status === 429 || res.status === 503 };
 
   try {
     const j = JSON.parse(body) as {

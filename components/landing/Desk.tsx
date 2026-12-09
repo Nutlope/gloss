@@ -7,17 +7,17 @@ import { ArrowRight } from "lucide-react";
 /**
  * The desk at the foot of the landing: one frame, the same size whatever is
  * on it, so the page never jumps between visits. A line to name it, three
- * tiles (or one wide one), and a quiet line under them.
+ * tiles (or one wide one), and a quiet line under them when there is one.
  */
-export function Desk({ label, aside, foot, children }: { label: ReactNode; aside?: ReactNode; foot?: ReactNode; children: ReactNode }) {
+export function Desk({ label, aside, foot, className, children }: { label: ReactNode; aside?: ReactNode; foot?: ReactNode; className?: string; children: ReactNode }) {
   return (
-    <section className="desk" aria-label={typeof label === "string" ? label : undefined}>
+    <section className={className ? `desk ${className}` : "desk"} aria-label={typeof label === "string" ? label : undefined}>
       <header className="desk-head">
         <h2 className="desk-label">{label}</h2>
         {aside && <div className="desk-aside">{aside}</div>}
       </header>
       {children}
-      <p className="desk-foot">{foot}</p>
+      {foot && <p className="desk-foot">{foot}</p>}
     </section>
   );
 }

@@ -39,7 +39,7 @@ const STARTERS = {
 export type OpenHighlight = { id: string; anchor: Anchor; at: number; note?: boolean };
 
 export function Lens({ rootEl, openHighlight }: { rootEl: HTMLElement | null; openHighlight: OpenHighlight | null }) {
-  const { ix } = useReader();
+  const { ix, view } = useReader();
   const [lens, setLens] = useState<LensState | null>(null);
   const [pos, setPos] = useState<{ x: number; y: number; below: boolean; arrow: number; docked: boolean } | null>(null);
   const [draft, setDraft] = useState("");
@@ -92,7 +92,11 @@ export function Lens({ rootEl, openHighlight }: { rootEl: HTMLElement | null; op
     let t: ReturnType<typeof setTimeout> | null = null;
     const evaluate = () => {
       if (lensRef.current?.mode === "ask" || lensRef.current?.mode === "note") return;
-      const a = selectionToAnchor(window.getSelection(), rootEl, ix.texts, ix.order);
+      const v = view();
+      const a = selectionToAnchor(window.getSelection(), rootEl, v.texts, ix.order);
+      // Made on a simpler version: it counts that version's words, and says so.
+      const shown = a ? v.shownAs(a.start.b) ?? v.shownAs(a.end.b) : undefined;
+      if (a && shown) a.view = shown;
       if (a) {
         setLens({ anchor: a, mode: "actions" });
         setUI({ activeHighlight: null });
@@ -128,7 +132,7 @@ export function Lens({ rootEl, openHighlight }: { rootEl: HTMLElement | null; op
       document.removeEventListener("selectionchange", onSel);
       if (t) clearTimeout(t);
     };
-  }, [rootEl, ix, close, saveNote, setUI]);
+  }, [rootEl, ix, view, close, saveNote, setUI]);
 
   // Clicking an existing highlight opens the lens on it.
   useEffect(() => {

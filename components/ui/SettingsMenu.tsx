@@ -121,7 +121,7 @@ let swap: { finished: Promise<void> } | null = null;
  * Type, colour and answers in one small panel. Every change applies to the
  * page underneath immediately, so the page itself is the preview.
  */
-export function SettingsMenu({ compact = false }: { compact?: boolean }) {
+export function SettingsMenu({ compact = false, side, triggerClass = barBtn, glyph = 18 }: { compact?: boolean; side?: "below" | "above"; triggerClass?: string; glyph?: number }) {
   const settings = useStore((s) => s.settings);
   const setSettings = useStore((s) => s.setSettings);
   const focusMode = useStore((s) => s.focusMode);
@@ -182,7 +182,18 @@ export function SettingsMenu({ compact = false }: { compact?: boolean }) {
   };
 
   return (
-    <Popover label="Appearance and answers" tip="Appearance" width={compact ? 316 : 348} triggerClass={barBtn} trigger={<span className="block translate-y-[0.5px] font-serif text-[18px] leading-none">Aa</span>}>
+    <Popover
+      label="Appearance and answers"
+      tip="Appearance"
+      width={compact ? 316 : 348}
+      side={side}
+      triggerClass={triggerClass}
+      trigger={
+        <span className="block translate-y-[0.5px] font-serif leading-none" style={{ fontSize: glyph }}>
+          Aa
+        </span>
+      }
+    >
       {() => (
         <div>
           {!compact && (

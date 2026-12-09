@@ -1,0 +1,849 @@
+{
+ "id": "great-wave",
+ "title": "The Great Wave off Kanagawa",
+ "author": "Wikipedia contributors",
+ "dek": "How a woodblock print of a wave about to break over three fishing boats became one of the most copied pictures in the world.",
+ "source": "Wikipedia (text CC BY-SA 4.0, pictures public domain)",
+ "sourceUrl": "https://en.wikipedia.org/wiki/The_Great_Wave_off_Kanagawa",
+ "image": "/samples/great-wave/1.webp",
+ "blocks": [
+  {
+   "id": "b1",
+   "type": "figure",
+   "runs": [
+    {
+     "text": "The Great Wave off Kanagawa, Katsushika Hokusai, around 1831"
+    }
+   ],
+   "src": "/samples/great-wave/1.webp",
+   "alt": "The Great Wave off Kanagawa, Katsushika Hokusai, around 1831"
+  },
+  {
+   "id": "b2",
+   "type": "p",
+   "runs": [
+    {
+     "text": "The Great Wave off Kanagawa",
+     "em": true,
+     "strong": true
+    },
+    {
+     "text": " (Japanese: 神奈川沖浪裏, Hepburn: "
+    },
+    {
+     "text": "Kanagawa-oki Nami Ura",
+     "em": true
+    },
+    {
+     "text": "; lit. ‘Under the Wave off Kanagawa’) is a woodblock print by the Japanese "
+    },
+    {
+     "text": "ukiyo-e",
+     "em": true
+    },
+    {
+     "text": " artist Hokusai (1760-1849), created in late 1831 during the Edo period of Japanese history. The print depicts three boats moving through a storm-tossed sea, with a large, cresting wave forming a spiral in the centre over the boats and Mount Fuji in the background."
+    }
+   ]
+  },
+  {
+   "id": "b3",
+   "type": "p",
+   "runs": [
+    {
+     "text": "The print is Hokusai’s best-known work and the first in his series "
+    },
+    {
+     "text": "Thirty-six Views of Mount Fuji",
+     "em": true
+    },
+    {
+     "text": ", in which the use of Prussian blue revolutionised Japanese prints. The composition of "
+    },
+    {
+     "text": "The Great Wave",
+     "em": true
+    },
+    {
+     "text": " is a synthesis of traditional Japanese prints and use of graphical perspective developed in Europe, and earned him immediate success in Japan and later in Europe, where Hokusai’s art inspired works by the Impressionists. Several museums throughout the world hold copies of "
+    },
+    {
+     "text": "The Great Wave",
+     "em": true
+    },
+    {
+     "text": ", many of which came from 19th-century private collections of Japanese prints. Only about 100 prints, in varying conditions, are thought to have survived into the 21st century."
+    }
+   ]
+  },
+  {
+   "id": "b4",
+   "type": "p",
+   "runs": [
+    {
+     "text": "The Great Wave off Kanagawa",
+     "em": true
+    },
+    {
+     "text": " has been described as “possibly the most reproduced image in the history of all art”, as well as being a contender for the “most famous artwork in Japanese history”. This woodblock print has influenced several Western artists and musicians, including Claude Debussy, Vincent van Gogh and Claude Monet. Hokusai’s younger colleagues Hiroshige and Utagawa Kuniyoshi were inspired to make their own wave-centric works."
+    }
+   ]
+  },
+  {
+   "id": "b5",
+   "type": "p",
+   "runs": [
+    {
+     "text": "Ukiyo-e",
+     "em": true
+    },
+    {
+     "text": " is a Japanese printmaking technique which flourished in the 17th through 19th centuries. Its artists produced woodblock prints and paintings of subjects including female beauties; kabuki actors and sumo wrestlers; scenes from history and folk tales; travel scenes and landscapes; Japanese flora and fauna; and erotica. The term "
+    },
+    {
+     "text": "ukiyo-e",
+     "em": true
+    },
+    {
+     "text": " (浮世絵) translates as “picture of the floating world”."
+    }
+   ]
+  },
+  {
+   "id": "b6",
+   "type": "p",
+   "runs": [
+    {
+     "text": "After Edo (called Tokyo since 1868) became the seat of the ruling Tokugawa shogunate in 1603, the "
+    },
+    {
+     "text": "chōnin",
+     "em": true
+    },
+    {
+     "text": " class of merchants, craftsmen and workers benefited most from the city’s rapid economic growth, and began to indulge in and patronise the entertainment of kabuki theatre, geisha, and courtesans of the pleasure districts. The term "
+    },
+    {
+     "text": "ukiyo",
+     "em": true
+    },
+    {
+     "text": " came to describe this hedonistic lifestyle. Printed or painted "
+    },
+    {
+     "text": "ukiyo-e",
+     "em": true
+    },
+    {
+     "text": " works were popular with the "
+    },
+    {
+     "text": "chōnin",
+     "em": true
+    },
+    {
+     "text": " class, who had become wealthy enough to afford to decorate their homes with them."
+    }
+   ]
+  },
+  {
+   "id": "b7",
+   "type": "p",
+   "runs": [
+    {
+     "text": "The earliest "
+    },
+    {
+     "text": "ukiyo-e",
+     "em": true
+    },
+    {
+     "text": " works, Hishikawa Moronobu’s paintings and monochromatic prints of women, emerged in the 1670s. Colour prints were introduced gradually, and at first were only used for special commissions. By the 1740s artists such as Okumura Masanobu used multiple woodblocks to print areas of colour. In the 1760s the success of Suzuki Harunobu’s “brocade prints” led to full-colour production becoming standard, with ten or more blocks used to create each print. Some "
+    },
+    {
+     "text": "ukiyo-e",
+     "em": true
+    },
+    {
+     "text": " artists specialised in creating paintings, but most works were prints. Artists rarely carved their own woodblocks; production was divided between the artist, who designed the prints; the carver, who cut the woodblocks; the printer, who inked and pressed the woodblocks onto hand-made paper; and the publisher who financed, promoted, and distributed the works. As printing was done by hand, printers were able to achieve effects impractical with machines, such as the blending or gradation of colours on the printing block."
+    }
+   ]
+  },
+  {
+   "id": "b8",
+   "type": "figure",
+   "runs": [
+    {
+     "text": "Hokusai, self-portrait, 1839"
+    }
+   ],
+   "src": "/samples/great-wave/2.webp",
+   "alt": "Hokusai, self-portrait, 1839"
+  },
+  {
+   "id": "b9",
+   "type": "p",
+   "runs": [
+    {
+     "text": "Katsushika Hokusai was born in Katsushika, Japan, in 1760 in a district east of Edo. He was the son of a shogun mirror-maker, and at the age of 14 he was named "
+    },
+    {
+     "text": "Tokitarō",
+     "em": true
+    },
+    {
+     "text": ". Because Hokusai was never recognised as an heir, it is likely his mother was a concubine."
+    }
+   ]
+  },
+  {
+   "id": "b10",
+   "type": "p",
+   "runs": [
+    {
+     "text": "Hokusai began painting when he was six years old, and when he was twelve his father sent him to work in a book shop. At sixteen he became an engraver’s apprentice, which he remained for three years while also beginning to create his own illustrations. At eighteen Hokusai was accepted as an apprentice to the artist Katsukawa Shunshō, one of the greatest "
+    },
+    {
+     "text": "ukiyo-e",
+     "em": true
+    },
+    {
+     "text": " artists of his time. When Shunshō died in 1793, Hokusai studied Japanese and Chinese styles, as well as some Dutch and French paintings on his own. In 1800 he published "
+    },
+    {
+     "text": "Famous Views of the Eastern Capital and Eight Views of Edo",
+     "em": true
+    },
+    {
+     "text": ", and began to accept trainees. During this period he began to use the name Hokusai; during his life he would use more than 30 pseudonyms."
+    }
+   ]
+  },
+  {
+   "id": "b11",
+   "type": "p",
+   "runs": [
+    {
+     "text": "In 1804 Hokusai rose to prominence when he created a 240-square-metre (2,600 sq ft) drawing of a Buddhist monk named Daruma for a festival in Tokyo. Due to his precarious financial situation, in 1812 he published "
+    },
+    {
+     "text": "Quick Lessons in Simplified Drawing",
+     "em": true
+    },
+    {
+     "text": ", and began to travel to Nagoya and Kyoto to recruit more students. In 1814 he published the first of 15 "
+    },
+    {
+     "text": "manga",
+     "em": true
+    },
+    {
+     "text": "; volumes of sketches of subjects that interested him, such as people, animals, and Buddha. He published his famous series "
+    },
+    {
+     "text": "Thirty-six Views of Mount Fuji",
+     "em": true
+    },
+    {
+     "text": " in the late 1820s; it was so popular he later had to add ten more prints. Hokusai died in 1849 at the age of 89."
+    }
+   ]
+  },
+  {
+   "id": "b12",
+   "type": "p",
+   "runs": [
+    {
+     "text": "The Great Wave off Kanagawa",
+     "em": true
+    },
+    {
+     "text": " is a landscape-format "
+    },
+    {
+     "text": "yoko-e",
+     "em": true
+    },
+    {
+     "text": " print that was produced in an "
+    },
+    {
+     "text": "ōban",
+     "em": true
+    },
+    {
+     "text": " size of 25 cm × 37 cm (9.8 in × 14.6 in). The landscape is composed of three elements: a stormy sea, three boats, and a mountain. The artist’s signature is visible in the upper left-hand corner."
+    }
+   ]
+  },
+  {
+   "id": "b13",
+   "type": "figure",
+   "runs": [
+    {
+     "text": "The centre of the print, with Mount Fuji small in the distance"
+    }
+   ],
+   "src": "/samples/great-wave/3.webp",
+   "alt": "The centre of the print, with Mount Fuji small in the distance"
+  },
+  {
+   "id": "b14",
+   "type": "p",
+   "runs": [
+    {
+     "text": "In the background is Mount Fuji and its snow-capped summit; Mount Fuji is the central figure of the "
+    },
+    {
+     "text": "Thirty-six Views of Mount Fuji",
+     "em": true
+    },
+    {
+     "text": " series, which depicts the mountain from different angles. In "
+    },
+    {
+     "text": "The Great Wave off Kanagawa",
+     "em": true
+    },
+    {
+     "text": ", Mount Fuji is depicted in blue with white highlights in a similar way to the wave in the foreground. The dark colour surrounding the mountain appears to indicate the painting is set in the early morning, with the sun rising from the viewer’s vantage point and beginning to illuminate the snowy peak. There are cumulonimbus clouds between the mountain and the viewer; although these clouds typically indicate a storm, there is no rain on Fuji or in the main scene."
+    }
+   ]
+  },
+  {
+   "id": "b15",
+   "type": "p",
+   "runs": [
+    {
+     "text": "The scene shows three "
+    },
+    {
+     "text": "oshiokuri-bune",
+     "em": true
+    },
+    {
+     "text": ", fast barges that were used to transport live fish from the Izu and Bōsō peninsulas to markets in Edo Bay. According to analysis by Cartwright and Nakamura (2009), the boats are located in Edo (Tokyo) Bay off the present-day Kanagawa-ku, Yokohama, with Edo to the north and Mount Fuji to the west. The boats are facing south, likely to Sagami Bay to collect a cargo of fish for sale in Edo. Each boat has eight rowers who are holding their oars. At the front of each boat are two more relief crew members; 30 men are represented in the picture but only 22 are visible. The size of the wave can be approximated using the boats as a reference: the "
+    },
+    {
+     "text": "oshiokuri-bune",
+     "em": true
+    },
+    {
+     "text": " were generally between 12 and 15 metres (39 and 49 ft) long. Taking into account Hokusai reduced the vertical scale by 30%, the wave is between 10 and 12 metres (33 and 39 ft) high."
+    }
+   ]
+  },
+  {
+   "id": "b16",
+   "type": "figure",
+   "runs": [
+    {
+     "text": "The crest of the wave, breaking into claw-like fingers of foam"
+    }
+   ],
+   "src": "/samples/great-wave/4.webp",
+   "alt": "The crest of the wave, breaking into claw-like fingers of foam"
+  },
+  {
+   "id": "b17",
+   "type": "p",
+   "runs": [
+    {
+     "text": "The sea dominates the composition, which is based on the shape of a wave that spreads out and dominates the entire scene before falling. At this point, the wave forms a perfect spiral with its centre passing through the centre of the design, allowing viewers to see Mount Fuji in the background. The image is made up of curves, with the water’s surface being an extension of the curves inside the waves. The big wave’s foam-curves generate other curves, which are divided into many small waves that repeat the image of the large wave. Edmond de Goncourt, a French writer, described the wave as follows:"
+    }
+   ]
+  },
+  {
+   "id": "b18",
+   "type": "quote",
+   "runs": [
+    {
+     "text": "[Drawing] board that was supposed to have been called "
+    },
+    {
+     "text": "The Wave",
+     "em": true
+    },
+    {
+     "text": ". It is much like that almost deified drawing, [created] by a painter gripped by religious terror of a formidable sea that surrounded his country: a drawing that shows [the wave’s] angry ascent to the sky, the deep azure of the curl’s transparent interior, the tearing of its crest that scatters in a shower of droplets in the form of an animal’s claws."
+    }
+   ]
+  },
+  {
+   "id": "b19",
+   "type": "p",
+   "runs": [
+    {
+     "text": "The wave is generally described as that produced by a tsunami, a giant wave or more likely a rogue wave, but also as a monstrous or ghostly wave like a white skeleton threatening the fishermen with its “claws” of foam. This interpretation of the work recalls Hokusai’s mastery of Japanese fantasy, which is evidenced by the ghosts in his "
+    },
+    {
+     "text": "Hokusai Manga",
+     "em": true
+    },
+    {
+     "text": ". An examination of the wave on the left side reveals many more “claws” that are ready to seize the fishermen behind the white foam strip. This image recalls many of Hokusai’s previous works, including his "
+    },
+    {
+     "text": "Hyaku Monogatari",
+     "em": true
+    },
+    {
+     "text": " series "
+    },
+    {
+     "text": "One Hundred Ghost Stories",
+     "em": true
+    },
+    {
+     "text": ", produced from 1831 to 1832, which more explicitly depicts supernatural themes. The wave’s silhouette resembles that of a dragon, which the author frequently depicts, even on Mount Fuji."
+    }
+   ]
+  },
+  {
+   "id": "b20",
+   "type": "p",
+   "runs": [
+    {
+     "text": "The Great Wave off Kanagawa",
+     "em": true
+    },
+    {
+     "text": " has two inscriptions. The title of the series is written in the upper-left corner within a rectangular frame, which reads: “冨嶽三十六景/神奈川沖/浪裏” "
+    },
+    {
+     "text": "Fugaku Sanjūrokkei",
+     "em": true
+    },
+    {
+     "text": " / "
+    },
+    {
+     "text": "Kanagawa oki / nami ura",
+     "em": true
+    },
+    {
+     "text": ", meaning “Thirty-six views of Mount Fuji / On the high seas in Kanagawa / Under the wave”. The inscription to the left of the box bears the artist’s signature: 北斎改爲一筆 "
+    },
+    {
+     "text": "Hokusai aratame Iitsu hitsu",
+     "em": true
+    },
+    {
+     "text": " which reads as “(painting) from the brush of Hokusai, who changed his name to Iitsu”. Due to his humble origins, Hokusai had no surname; his first nickname Katsushika was derived from the region he came from. Throughout his career, Hokusai used over 30 names and never started a new cycle of work without changing his name, sometimes leaving his name to his students."
+    }
+   ]
+  },
+  {
+   "id": "b21",
+   "type": "h3",
+   "runs": [
+    {
+     "text": "Depth and perspective"
+    }
+   ]
+  },
+  {
+   "id": "b22",
+   "type": "p",
+   "runs": [
+    {
+     "text": "Depth and perspective ("
+    },
+    {
+     "text": "uki-e",
+     "em": true
+    },
+    {
+     "text": ") work in "
+    },
+    {
+     "text": "The Great Wave off Kanagawa",
+     "em": true
+    },
+    {
+     "text": " stand out, with a strong contrast between background and foreground. Two great masses dominate the visual space: the violence of the great wave contrasts with the serenity of the empty background, evoking the dualist concept of yin and yang. Man, powerless, struggles between the two, which may be a reference to Buddhist philosophy (in which human things and affairs are ephemeral), as represented by the boats being swept away by the giant wave, and Shinto (an especially Japanese concept, in which nature is omnipotent)."
+    }
+   ]
+  },
+  {
+   "id": "b23",
+   "type": "p",
+   "runs": [
+    {
+     "text": "According to some, "
+    },
+    {
+     "text": "The Great Wave off Kanagawa",
+     "em": true
+    },
+    {
+     "text": " is “best viewed” from right to left. This is traditional for Japanese paintings, as Japanese script, when written vertically, is also read from right to left. Analyzing the boats in the image, particularly that at the top, reveals the slender, tapering bow faces left, implying the Japanese interpretation is correct. The boats’ appearances can also be analysed in Hokusai’s print "
+    },
+    {
+     "text": "Sōshū Chōshi",
+     "em": true
+    },
+    {
+     "text": " from the series "
+    },
+    {
+     "text": "Chie no umi",
+     "em": true
+    },
+    {
+     "text": " (“Oceans of Wisdom”), in which the boat moves against the current in a rightward direction, as shown by the boat’s wake."
+    }
+   ]
+  },
+  {
+   "id": "b24",
+   "type": "p",
+   "runs": [
+    {
+     "text": "Hokusai faced numerous challenges during the composition of "
+    },
+    {
+     "text": "The Great Wave off Kanagawa",
+     "em": true
+    },
+    {
+     "text": ". In 1826, whilst in his sixties, he suffered financial difficulty, and in 1827 apparently suffered a serious health problem, probably a stroke. His wife died the following year, and in 1829 he had to rescue his grandson from financial problems, a situation that pushed Hokusai into poverty. Despite sending his grandson to the countryside with his father in 1830, the financial ramifications continued for several years, during which time he was working on "
+    },
+    {
+     "text": "Thirty-six Views of Mount Fuji",
+     "em": true
+    },
+    {
+     "text": ". Cartwright and Nakamura (2009) interpret Hokusai’s tribulations as the source of the series’ powerful and innovative imagery. Hokusai’s goal for the series appears to have been depicting the contrast between the sacred Mount Fuji and secular life."
+    }
+   ]
+  },
+  {
+   "id": "b25",
+   "type": "figure",
+   "runs": [
+    {
+     "text": "Kaijo no Fuji, from One Hundred Views of Mount Fuji, 1834"
+    }
+   ],
+   "src": "/samples/great-wave/5.webp",
+   "alt": "Kaijo no Fuji, from One Hundred Views of Mount Fuji, 1834"
+  },
+  {
+   "id": "b26",
+   "type": "p",
+   "runs": [
+    {
+     "text": "After several years of work and other drawings, Hokusai arrived at the final design for "
+    },
+    {
+     "text": "The Great Wave off Kanagawa",
+     "em": true
+    },
+    {
+     "text": " in late 1831. Two similar works from around 30 years before the publication of "
+    },
+    {
+     "text": "The Great Wave",
+     "em": true
+    },
+    {
+     "text": " can be considered forerunners: "
+    },
+    {
+     "text": "Kanagawa-oki Honmoku no Zu",
+     "em": true
+    },
+    {
+     "text": " and "
+    },
+    {
+     "text": "Oshiokuri Hato Tsusen no Zu",
+     "em": true
+    },
+    {
+     "text": ", both of which depict a boat (a sailing boat in the former, and a rowing boat in the latter) in the midst of a storm and at the base of a great wave that threatens to engulf them. Hokusai is also thought to have drawn on the Rinpa school paintings of Ogata Kōrin (1658-1716) and Sakai Hōitsu (1761-1829): one of the illustrations in Hōitsu’s "
+    },
+    {
+     "text": "ehon",
+     "em": true
+    },
+    {
+     "text": " "
+    },
+    {
+     "text": "Ōson gafu",
+     "em": true
+    },
+    {
+     "text": " (1817) shows clear similarities between its own wave and the one Hokusai would later depict. "
+    },
+    {
+     "text": "The Great Wave off Kanagawa",
+     "em": true
+    },
+    {
+     "text": " demonstrates Hokusai’s drawing skill. The print, though simple in appearance to the viewer, is the result of a lengthy process of methodical reflection. Hokusai established the foundations of this method in his 1812 book "
+    },
+    {
+     "text": "Quick Lessons in Simplified Drawing",
+     "em": true
+    },
+    {
+     "text": ", in which he explains that any object can be drawn using the relationship between the circle and the square: “The book consists of showing the technique of drawing using only a ruler and a compass... This method starts with a line and the most naturally obtained proportion”. He continues in the book’s preface: “All forms have their own dimensions which we must respect... It must not be forgotten that such things belong to a universe whose harmony we must not break”."
+    }
+   ]
+  },
+  {
+   "id": "b27",
+   "type": "p",
+   "runs": [
+    {
+     "text": "Hokusai returned to the image of "
+    },
+    {
+     "text": "The Great Wave",
+     "em": true
+    },
+    {
+     "text": " a few years later when he produced "
+    },
+    {
+     "text": "Kaijo no Fuji",
+     "em": true
+    },
+    {
+     "text": " for the second volume of "
+    },
+    {
+     "text": "One Hundred Views of Fuji",
+     "em": true
+    },
+    {
+     "text": ". This print features the same relationship between the wave and the mountain, and the same burst of foam. There are no humans or boats in the latter image, and the wave fragments coincide with the flight of birds. While the wave in "
+    },
+    {
+     "text": "The Great Wave",
+     "em": true
+    },
+    {
+     "text": " moves in the opposite direction of the Japanese reading (from right to left), the wave and birds in "
+    },
+    {
+     "text": "Kaijo no Fuji",
+     "em": true
+    },
+    {
+     "text": " move in unison."
+    }
+   ]
+  },
+  {
+   "id": "b28",
+   "type": "h2",
+   "runs": [
+    {
+     "text": "Western influence on the work"
+    }
+   ]
+  },
+  {
+   "id": "b29",
+   "type": "p",
+   "runs": [
+    {
+     "text": "The concept of perspective prints arrived in Japan in the 18th century. These prints rely on a single-point perspective rather than a traditional foreground, middle ground, and background, which Hokusai consistently rejected. Objects in traditional Japanese painting and Far Eastern painting in general were not drawn in perspective but rather, as in ancient Egypt, the sizes of objects and figures were determined by the subject’s importance within the context."
+    }
+   ]
+  },
+  {
+   "id": "b30",
+   "type": "p",
+   "runs": [
+    {
+     "text": "Perspective, which was first used in Western paintings by the 15th-century artists Paolo Uccello and Piero della Francesca, was introduced to Japanese artists through Western (particularly Dutch) merchants arriving in Nagasaki. Okumura Masanobu and especially Utagawa Toyoharu made the first attempts to imitate the use of Western perspective, producing engravings depicting the canals of Venice or the ruins of ancient Rome in perspective as early as 1750."
+    }
+   ]
+  },
+  {
+   "id": "b31",
+   "type": "p",
+   "runs": [
+    {
+     "text": "Toyoharu’s work greatly influenced Japanese landscape painting, which evolved with the works of Hiroshige (an indirect student of Toyoharu through Toyohiro) and Hokusai. Hokusai became acquainted with Western perspective in the 1790s through Shiba Kōkan’s investigations, from whose teaching he benefited. Between 1805 and 1810 Hokusai published the series "
+    },
+    {
+     "text": "Mirror of Dutch Pictures: Eight Views of Edo",
+     "em": true
+    },
+    {
+     "text": "."
+    }
+   ]
+  },
+  {
+   "id": "b32",
+   "type": "p",
+   "runs": [
+    {
+     "text": "The Great Wave off Kanagawa",
+     "em": true
+    },
+    {
+     "text": " would not have been as successful in the West if audiences did not have a sense of familiarity with the work. It has been interpreted as a Western play seen through the eyes of a Japanese. According to Richard Lane:"
+    }
+   ]
+  },
+  {
+   "id": "b33",
+   "type": "quote",
+   "runs": [
+    {
+     "text": "Western students first seeing Japanese prints almost invariably settle upon these two late masters [Hokusai and Hiroshige] as representing the pinnacle of Japanese art, little realizing that part of what they admire is the hidden kinship they feel to their own Western tradition. Ironically enough, it was this very work of Hokusai and Hiroshige that helped to revitalize Western painting toward the end of the nineteenth century, through the admiration of the Impressionists and Post-impressionists."
+    }
+   ]
+  },
+  {
+   "id": "b34",
+   "type": "figure",
+   "runs": [
+    {
+     "text": "Kajikazawa in Kai Province, printed almost entirely in blue"
+    }
+   ],
+   "src": "/samples/great-wave/6.webp",
+   "alt": "Kajikazawa in Kai Province, printed almost entirely in blue"
+  },
+  {
+   "id": "b35",
+   "type": "p",
+   "runs": [
+    {
+     "text": "During the 1830s Hokusai’s prints underwent a “blue revolution”, in which he made extensive use of the dark-blue pigment Prussian blue. He used this shade of blue, which was resistant to fading, for "
+    },
+    {
+     "text": "The Great Wave off Kanagawa",
+     "em": true
+    },
+    {
+     "text": " with indigo, the delicate, quickly fading shade of blue that was commonly used in "
+    },
+    {
+     "text": "ukiyo-e",
+     "em": true
+    },
+    {
+     "text": " works at the time."
+    }
+   ]
+  },
+  {
+   "id": "b36",
+   "type": "p",
+   "runs": [
+    {
+     "text": "Prussian blue, also known in Japanese at the time as "
+    },
+    {
+     "text": "Berlin ai",
+     "em": true
+    },
+    {
+     "text": " (ベルリン藍; abbreviated to "
+    },
+    {
+     "text": "bero ai",
+     "em": true
+    },
+    {
+     "text": " (ベロ藍), literally “Berlin indigo”), was imported from Holland beginning in 1820, and was extensively used by Hiroshige and Hokusai after its arrival in Japan in large quantities in 1829."
+    }
+   ]
+  },
+  {
+   "id": "b37",
+   "type": "p",
+   "runs": [
+    {
+     "text": "The first 10 prints in the series, including "
+    },
+    {
+     "text": "The Great Wave off Kanagawa",
+     "em": true
+    },
+    {
+     "text": ", are among the first Japanese prints to feature Prussian blue, which was most likely suggested to the publisher in 1830. This innovation was an immediate success. In early January 1831 Hokusai’s publisher Nishimuraya Yohachi (Eijudō) widely advertised the innovation, and the following year published the next 10 prints in the "
+    },
+    {
+     "text": "Thirty-six Views of Mount Fuji",
+     "em": true
+    },
+    {
+     "text": " series, and unique for their predominantly-blue "
+    },
+    {
+     "text": "aizuri-e",
+     "em": true
+    },
+    {
+     "text": " style, with "
+    },
+    {
+     "text": "Kōshū Kajikazawa",
+     "em": true
+    },
+    {
+     "text": " (“Kajikazawa in Kai Province”) being a notable example. In addition to the extensive use of Prussian blue, the outlines on these 10 supplementary prints, known collectively as "
+    },
+    {
+     "text": "ura Fuji",
+     "em": true
+    },
+    {
+     "text": " (“Fuji seen from behind”), are "
+    },
+    {
+     "text": "sumi",
+     "em": true
+    },
+    {
+     "text": " black with India ink."
+    }
+   ]
+  },
+  {
+   "id": "b38",
+   "type": "p",
+   "runs": [
+    {
+     "text": "About 1,000 copies of "
+    },
+    {
+     "text": "The Great Wave off Kanagawa",
+     "em": true
+    },
+    {
+     "text": " were initially printed, resulting in wear in later editions of print copies. It is estimated approximately 8,000 copies were eventually printed. As of 2022, 113 original impressions of the first edition are known to survive worldwide, with the greatest proportion (35) in American museums."
+    }
+   ]
+  },
+  {
+   "id": "b39",
+   "type": "p",
+   "runs": [
+    {
+     "text": "The first signs of wear are in the pink and yellow of the sky, which fades more in worn copies, resulting in vanishing clouds, a more uniform sky, and broken lines around the box containing the title. Some of the surviving copies have been damaged by light, as woodblock prints of the Edo period used light sensitive colourants. Collections housing the print include the Japan Ukiyo-e Museum in Matsumoto, the British Museum in London, the Metropolitan Museum of Art in New York City, the Art Institute of Chicago, the Los Angeles County Museum of Art, the Sackler Gallery in Washington, D.C., the Giverny Museum of Impressionisms in Giverny, the Musée Guimet and the Bibliothèque nationale de France both in Paris, the Edoardo Chiossone Museum of Oriental Art in Genoa, the Palazzo Maffei Casa Museo in Verona, the National Gallery of Victoria in Melbourne, the Civico museo d’arte orientale  in Trieste, the Museo d’arte orientale in Turin, the Bavarian State Library in Munich, the Museum of Fine Arts in Boston, and the Rijksmuseum in Amsterdam. Some private collections such as the Gale Collection also have copies."
+    }
+   ]
+  },
+  {
+   "id": "b40",
+   "type": "p",
+   "runs": [
+    {
+     "text": "By comparing digital images of 111 impressions, Capucine Korenberg identified eight states of the print, distinguished by damage to the woodblocks and their replacement. The study also found that at least seven woodblocks were used in the original printing, with two replaced in later impressions."
+    }
+   ]
+  }
+ ]
+}

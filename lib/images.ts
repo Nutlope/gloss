@@ -83,6 +83,8 @@ export function prepareImages(doc: Document, base: string) {
     pic.replaceWith(img);
   }
 
+  dropAlternates(doc);
+
   // Placeholders and non-pictures go first: one left beside a real picture (Cloudflare's blurred
   // stand-in) would stop the climb to that picture's own wrapper below.
   const pictures: { img: Element; src: string }[] = [];
@@ -154,6 +156,38 @@ export function prepareImages(doc: Document, base: string) {
   }
 }
 
+/** Class names for a copy of the pictures that only phones see: "mobile-only", "visible-xs", "d-md-none". */
+const PHONE_ONLY = /^((mobile|phone|small|sm|xs)[-_](only|view|layout|version)|(visible|show)[-_](xs|sm|mobile|phone)|hide[-_](desktop|lg|md|large)|d-(md|lg)-none|(md|lg):hidden)$/i;
+/** The part of a class name that says it is one way of laying out the same thing: "page-layout", "panel-view". */
+const LAYOUT = /^([a-z]+)[-_](layout|view|mode|version|variant)$/i;
+
+/**
+ * The same pictures twice, once per screen size. A comic page and the same
+ * art cut into panels for phones (calif.io), a desktop and a mobile copy of a
+ * gallery. The reader keeps the first, or the one that is not for phones.
+ */
+function dropAlternates(doc: Document) {
+  const pictorial = (el: Element) => !!el.querySelector("img, picture") && (el.textContent ?? "").replace(/\s+/g, "").length < 40;
+  for (const el of Array.from(doc.querySelectorAll("[class]"))) {
+    if (!el.isConnected || !pictorial(el)) continue;
+    const tokens = (el.getAttribute("class") ?? "").split(/\s+/);
+    if (tokens.some((t) => PHONE_ONLY.test(t))) {
+      el.remove();
+      continue;
+    }
+    const kind = tokens.map((t) => LAYOUT.exec(t)).find(Boolean);
+    if (!kind) continue;
+    // Its later neighbours that are another layout of the same kind go.
+    for (let n = el.nextElementSibling; n; ) {
+      const next = n.nextElementSibling;
+      const other = (n.getAttribute("class") ?? "").split(/\s+/).map((t) => LAYOUT.exec(t)).find(Boolean);
+      if (!other || other[2].toLowerCase() !== kind[2].toLowerCase() || other[1] === kind[1] || !pictorial(n)) break;
+      n.remove();
+      n = next;
+    }
+  }
+}
+
 /** Where a picture's own wrapper ends and the article's structure begins. */
 const STOP = /^(BODY|ARTICLE|MAIN|SECTION|P|LI|TD|TH|BLOCKQUOTE|FIGURE)$/;
 
@@ -184,6 +218,12 @@ function darkOnly(img: Element, src: string): boolean {
     if (tokens.includes("hidden") && tokens.some((t) => /^dark:(block|inline|inline-block|flex|grid)$/.test(t))) return true;
   }
   return false;
+}
+
+/** An element whose class or id says it is not the article: related links, a newsletter box, comments. */
+export function isJunk(el: Element): boolean {
+  const sig = `${el.getAttribute("class") ?? ""} ${el.getAttribute("id") ?? ""} ${el.getAttribute("data-testid") ?? ""}`;
+  return NOT_ARTICLE.test(sig);
 }
 
 function hasJunkAncestor(el: Element): boolean {

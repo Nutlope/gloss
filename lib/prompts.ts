@@ -17,6 +17,8 @@ export type ThreadPayload = {
   to?: number;
   at?: number;
   question?: string;
+  /** The selection was made on Gloss's simpler rewrite of the text, not the author's words. */
+  view?: "plain" | "five";
 };
 
 /**
@@ -73,7 +75,8 @@ const TASKS: Record<Exclude<Action, "ask">, string> = {
 export function firstTurn(t: ThreadPayload): string {
   if (t.quote) {
     const loc = where(t);
-    const head = `The reader selected this${loc ? ` in ${loc}` : ""}:\n«${t.quote.trim()}»`;
+    const version = t.view ? ` (from your ${t.view === "five" ? "explain-like-I'm-five" : "plain English"} rewrite of the text; the author's own words are in ${loc || "the text"} above)` : "";
+    const head = `The reader selected this${loc ? ` in ${loc}` : ""}${version}:\n«${t.quote.trim()}»`;
     if (t.action === "ask") return `${head}\n\nTheir question: ${t.question?.trim() || "What should I understand here?"}`;
     return `${head}\n\nTask: ${TASKS[t.action]}`;
   }

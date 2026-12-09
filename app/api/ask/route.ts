@@ -1,7 +1,7 @@
 import { buildMessages, isLengthKey, webBlock, type DocPayload, type ThreadPayload } from "@/lib/prompts";
 import { DEFAULT_MODEL, isModelKey, streamChat, type ChatMessage, type StreamEvent } from "@/lib/together";
 import { ACTIONS } from "@/lib/actions";
-import { chargeFree, checkFree, estimateUsd, needKey } from "@/lib/quota";
+import { chargeFree, checkFree, estimateUsd, holdFree, needKey } from "@/lib/quota";
 import { MODELS, type Usage } from "@/lib/models";
 import { allow, clientId } from "@/lib/ratelimit";
 import { searchEnabled, searchQuery, WEB_TOOL, webSearch } from "@/lib/search";
@@ -66,6 +66,8 @@ export async function POST(req: Request) {
   const encoder = new TextEncoder();
   const send = (e: StreamEvent) => encoder.encode(`data: ${JSON.stringify(e)}\n\n`);
 
+  const release = free ? holdFree(free.subject) : () => {};
+  if (!release) return needKey({ ...free!, ok: false, reason: "burst" });
   const stream = new ReadableStream({
     async start(controller) {
       let web: string | undefined;
@@ -125,8 +127,15 @@ export async function POST(req: Request) {
       } catch (e) {
         if (!req.signal.aborted) controller.enqueue(send({ type: "error", text: `Stream failed: ${String(e)}` }));
       } finally {
-        controller.close();
-        if (free) await chargeFree(free.subject, ((usage as Usage | null)?.costUsd ?? estimateUsd(docChars, MODELS[model].inPerM)) + searchUsd);
+        // Charged before closing: when the reader has gone, closing throws and nothing after it runs.
+        try {
+          if (free) await chargeFree(free.subject, ((usage as Usage | null)?.costUsd ?? estimateUsd(docChars, MODELS[model].inPerM)) + searchUsd);
+        } finally {
+          release();
+          try {
+            controller.close();
+          } catch {}
+        }
       }
     },
   });

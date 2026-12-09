@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Gloss settings</title>
+    <link rel="icon" href="icons/32.png" />
+    <style>
+      @font-face { font-family: "Gloss Serif"; font-weight: 400 500; src: url(fonts/newsreader.woff2) format("woff2"); }
+      @font-face { font-family: "Gloss Sans"; font-weight: 400 600; src: url(fonts/schibsted.woff2) format("woff2"); }
+      :root {
+        --bg: #f6f3ec; --raised: #fcfaf6; --sunk: #ede8dd; --ink: #1d1b18; --ink-2: #4b463f; --ink-3: #857e72; --ink-4: #aba394;
+        --rule: #e5dfd2; --rule-strong: #d3cab8; --pen: #c1401b; --pen-text: #a9361a; --good: #3f7d4e;
+        color-scheme: light;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #151412; --raised: #1d1b18; --sunk: #2a2723; --ink: #e9e3d6; --ink-2: #b6ae9e; --ink-3: #878073; --ink-4: #5b564d;
+          --rule: #2f2c28; --rule-strong: #3e3a34; --pen: #ef7a50; --pen-text: #f28b65; --good: #79b98a;
+          color-scheme: dark;
+        }
+      }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body { background: var(--bg); color: var(--ink); font: 15px/1.5 "Gloss Sans", ui-sans-serif, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+      main { max-width: 620px; margin: 0 auto; padding: 56px 24px 80px; }
+      header { display: flex; align-items: center; gap: 12px; }
+      header img { width: 32px; height: 32px; border-radius: 8px; }
+      h1 { font: 500 30px/1.15 "Gloss Serif", Georgia, serif; letter-spacing: -0.01em; }
+      .lede { margin-top: 12px; color: var(--ink-2); max-width: 52ch; }
+      section { margin-top: 28px; padding: 20px 22px; background: var(--raised); border: 1px solid var(--rule); border-radius: 16px; }
+      h2 { font: 500 19px/1.25 "Gloss Serif", Georgia, serif; }
+      .hint { margin-top: 4px; font-size: 13.5px; color: var(--ink-3); }
+      .choices { margin-top: 14px; display: grid; gap: 8px; }
+      .choice { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--rule); border-radius: 12px; cursor: pointer; transition: border-color 0.15s, background-color 0.15s; }
+      .choice:hover { background: var(--bg); }
+      .choice:has(input:checked) { border-color: var(--pen); background: color-mix(in oklab, var(--pen) 6%, transparent); }
+      .choice input { margin-top: 4px; accent-color: var(--pen); }
+      .choice b { font-weight: 500; display: block; }
+      .choice span { font-size: 13.5px; color: var(--ink-3); }
+      .row { margin-top: 14px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+      .check { margin-top: 14px; display: flex; gap: 10px; align-items: center; cursor: pointer; }
+      .check input { accent-color: var(--pen); width: 16px; height: 16px; }
+      input[type="password"], input[type="text"], input[type="url"] { flex: 1; min-width: 220px; height: 40px; padding: 0 14px; border: 1px solid var(--rule-strong); border-radius: 10px; background: var(--bg); color: var(--ink); font: inherit; font-size: 14px; outline: none; }
+      input:focus { border-color: var(--pen); }
+      button { height: 40px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--ink); color: var(--raised); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
+      button.quiet { background: var(--sunk); color: var(--ink); }
+      kbd { font: inherit; font-size: 14px; padding: 4px 10px; border-radius: 8px; background: var(--sunk); border: 1px solid var(--rule); }
+      a { color: var(--pen-text); text-underline-offset: 3px; }
+      .saved { font-size: 13px; color: var(--good); opacity: 0; transition: opacity 0.2s; }
+      .saved.on { opacity: 1; }
+      details { margin-top: 28px; }
+      summary { cursor: pointer; color: var(--ink-3); font-size: 14px; }
+      details section { margin-top: 12px; }
+      footer { margin-top: 36px; font-size: 13.5px; color: var(--ink-3); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <img src="icons/128.png" alt="" />
+        <h1>Gloss settings</h1>
+      </header>
+      <p class="lede">Press your shortcut or click the Gloss button on any article and it's rewritten in plain words where it stands. Each press after that moves one step along: Plain English, Like I'm 5, then the original again.</p>
+
+      <section>
+        <h2>How simple</h2>
+        <p class="hint">Where the first press takes the page. You can change it on the page at any time.</p>
+        <div class="choices">
+          <label class="choice"><input type="radio" name="level" value="plain" /><div><b>Plain English</b><span>Every point kept, without the jargon</span></div></label>
+          <label class="choice"><input type="radio" name="level" value="five" /><div><b>Like I'm 5</b><span>Short sentences and everyday comparisons</span></div></label>
+        </div>
+        <label class="check"><input type="checkbox" id="words" /> Underline the hard words, so you can hover one to see what it means</label>
+      </section>
+
+      <section>
+        <h2>Shortcut</h2>
+        <p class="hint">Switches the page between the rewrite and the author's words.</p>
+        <div class="row">
+          <kbd id="shortcut">Not set</kbd>
+          <button class="quiet" id="change" type="button">Change it</button>
+        </div>
+      </section>
+
+      <section>
+        <h2>Your Together key</h2>
+        <p class="hint">Gloss comes with a little free reading each day. With your own key from <a href="https://api.together.ai/settings/api-keys" target="_blank" rel="noopener">Together AI</a> there's no daily limit. It stays in this browser and is only sent to the Gloss server.</p>
+        <div class="row">
+          <input type="password" id="key" placeholder="Paste your key" autocomplete="off" spellcheck="false" />
+          <button id="saveKey" type="button">Save</button>
+          <span class="saved" id="keySaved">Saved</span>
+        </div>
+      </section>
+
+      <details>
+        <summary>Use your own Gloss server</summary>
+        <section>
+          <h2>Gloss server</h2>
+          <p class="hint">Gloss is open source. If you run your own copy, point the extension at it here.</p>
+          <div class="row">
+            <input type="url" id="server" placeholder="https://www.usegloss.io" spellcheck="false" />
+            <button id="saveServer" type="button">Save</button>
+            <span class="saved" id="serverSaved">Saved</span>
+          </div>
+        </section>
+      </details>
+
+      <footer>Gloss only reads a page after you click its button, press the shortcut or choose it from the right-click menu.</footer>
+    </main>
+    <script src="options.js"></script>
+  </body>
+</html>

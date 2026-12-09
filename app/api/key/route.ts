@@ -1,10 +1,13 @@
 import { peekFree } from "@/lib/quota";
+import { allow, clientId } from "@/lib/ratelimit";
 import { APP_UA } from "@/lib/together";
 
 export const runtime = "nodejs";
 
 /** Validates a pasted key with a zero-cost model listing. The key is never stored or logged. */
 export async function POST(req: Request) {
+  // A few tries a minute is plenty for a person, and keeps the route from checking keys in bulk.
+  if (!allow(`key:${clientId(req)}`, 10, 60_000)) return Response.json({ ok: false, busy: true }, { status: 429 });
   let body: { apiKey?: string } = {};
   try {
     body = await req.json();
