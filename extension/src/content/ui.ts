@@ -7,6 +7,8 @@
 import { LEVELS, type Level, type Term } from "../../../lib/simple";
 import type { Source } from "../../../lib/models";
 import { UI_CSS } from "./styles";
+import type { Free } from "../shared";
+import type { KeyWhy } from "../../../lib/key-need";
 
 /* ---------------- small helpers ---------------- */
 
@@ -95,7 +97,7 @@ export function markdown(text: string, streaming: boolean, onCite: (n: number) =
 /* ---------------- state the panel shows ---------------- */
 
 export type PrimerView = { status: "idle" | "loading" | "ready" | "error"; gist?: string; five?: string; terms?: Term[]; error?: Trouble };
-export type Trouble = { text: string; needKey: boolean; signIn: boolean };
+export type Trouble = { text: string; needKey: boolean; signIn: boolean; why?: KeyWhy };
 export type PanelState = {
   level: Level;
   found: boolean;
@@ -104,6 +106,8 @@ export type PanelState = {
   progress: { done: number; total: number } | null;
   error: Trouble | null;
   shortcut: string;
+  /** Today's free reading on the shared key, or the reader's own key: the line above the foot. */
+  credit: Free | null;
 };
 export type PanelActions = {
   level: (l: Level) => void;
@@ -112,6 +116,8 @@ export type PanelActions = {
   close: () => void;
   retry: () => void;
   options: () => void;
+  /** The small window where the reader adds their Together key. */
+  key: () => void;
   signIn: () => void;
   openInGloss: () => void;
   /** The reader opened the panel from the pill themselves. */
@@ -219,6 +225,10 @@ export class Ui {
         : h("div")
     );
     this.section("body", this.bodySig(s), () => this.body(s));
+    const c = s.credit;
+    // Out of free reading, the card in the body says so: the line would only repeat it.
+    const out = Boolean(s.error?.needKey || s.primer.error?.needKey);
+    this.section("credit", c && !c.own && c.left !== null && !out ? `${c.left.toFixed(2)}` : "", () => (out ? h("div") : this.credit(s)));
     this.section("foot", s.shortcut, () => this.foot(s));
   }
 
@@ -272,12 +282,13 @@ export class Ui {
       return body;
     }
     const p = s.primer;
-    body.append(h("p", { class: "label" }, "Summary"));
+    // Only a summary gets the heading: a card saying the free reading is used up stands on its own.
+    if (p.status !== "error") body.append(h("p", { class: "label" }, "Summary"));
     if (p.status === "loading" || p.status === "idle") {
       const lines = h("div", { class: "lines", "aria-busy": "true" });
       for (const w of [94, 88, 97, 60]) lines.append(h("div", { class: "line", style: `width:${w}%` }));
       body.append(lines, h("p", { class: "reading" }, "Reading it for you"));
-    } else if (p.status === "error" && p.error) body.append(this.trouble(p.error));
+    } else if (p.status === "error" && p.error && !(s.error && s.level !== "original" && (s.error.text === p.error.text || (s.error.needKey && p.error.needKey)))) body.append(this.trouble(p.error));
     else if (p.status === "ready") {
       body.append(h("p", { class: "gist" }, (s.level === "five" && p.five) || p.gist || ""));
       const terms = p.terms ?? [];
@@ -333,13 +344,40 @@ export class Ui {
     return body;
   }
 
+  /** What is left of today's free reading, and the way to more. Nothing once the reader has their own key. */
+  private credit(s: PanelState): HTMLElement {
+    const c = s.credit;
+    if (!c || c.own || c.left === null) return h("div");
+    const pct = Math.round(Math.max(0, Math.min(1, c.left)) * 100);
+    return h(
+      "div",
+      { class: `credit${c.left <= 0.25 ? " is-low" : ""}` },
+      h(
+        "div",
+        { class: "credit-row" },
+        h("span", {}, c.left > 0 ? `Free reading today: ${Math.max(1, pct)}% left` : "Today's free reading is used up"),
+        h("button", { class: "credit-add", type: "button", onclick: () => this.act.key() }, "Add your key")
+      ),
+      h("span", { class: "meter", "aria-hidden": "true" }, h("span", { style: `width:${pct}%` }))
+    );
+  }
+
   private trouble(t: Trouble): HTMLElement {
-    const acts = h("div", { class: "acts" });
-    if (t.needKey) {
-      acts.append(h("button", { type: "button", onclick: () => this.act.options() }, "Add your Together key"));
-      if (t.signIn) acts.append(h("button", { type: "button", onclick: () => this.act.signIn() }, "Sign in to Gloss"));
-    }
-    acts.append(h("button", { type: "button", onclick: () => this.act.retry() }, "Try again"));
+    // Out of free reading: one clear way on. Gloss starts again by itself once the key is in.
+    if (t.needKey)
+      return h(
+        "div",
+        { class: "trouble is-key", role: "alert" },
+        h("p", { class: "key-title" }, t.why === "everyone" ? "Free reading is resting for today" : t.why === "start" ? "Add your Together key to start" : "You've used today's free reading"),
+        h("p", {}, t.why === "start" ? "Gloss runs on your own Together key here." : t.signIn ? "Add your Together key to keep going, or sign in to Gloss for more." : "Add your Together key to keep going."),
+        h(
+          "div",
+          { class: "acts" },
+          h("button", { class: "key-add", type: "button", onclick: () => this.act.key() }, "Add your key"),
+          t.signIn ? h("button", { type: "button", onclick: () => this.act.signIn() }, "Sign in") : null
+        )
+      );
+    const acts = h("div", { class: "acts" }, h("button", { type: "button", onclick: () => this.act.retry() }, "Try again"));
     return h("div", { class: "trouble", role: "alert" }, h("p", {}, t.text), acts);
   }
 

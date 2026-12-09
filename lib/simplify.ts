@@ -1,5 +1,6 @@
 "use client";
 
+import { keyWhy, type KeyWhy } from "./key-need";
 import { flushSync } from "react-dom";
 import { create } from "zustand";
 import { isHeading, type Block } from "./article";
@@ -15,7 +16,7 @@ import { eventReader, nearestPiece, nextLevel, piecesFor, windowItems, type Leve
  * instantly once it has been read through.
  */
 
-export type PrimerState = { status: "loading" } | { status: "ready"; data: Primer } | { status: "error"; error: string; needKey?: boolean };
+export type PrimerState = { status: "loading" } | { status: "ready"; data: Primer } | { status: "error"; error: string; needKey?: boolean; why?: KeyWhy };
 
 export type SimpleEntry = {
   level: Level;
@@ -25,7 +26,7 @@ export type SimpleEntry = {
   text: Record<Simpler, Record<string, string>>;
   /** Parts being rewritten right now. */
   pending: Record<Simpler, Record<string, true>>;
-  error?: { level: Simpler; text: string; needKey?: boolean };
+  error?: { level: Simpler; text: string; needKey?: boolean; why?: KeyWhy };
 };
 
 type State = {
@@ -161,8 +162,8 @@ export async function ensurePrimer(ix: DocIndex) {
       body: JSON.stringify({ apiKey: apiKey || undefined, doc: { ...doc, items: w.items, partial: w.partial } }),
     });
     freeLeft(res);
-    const j = (await res.json()) as { primer?: Primer; error?: string; code?: string };
-    patch(id, (x) => ({ ...x, primer: j.primer ? { status: "ready", data: j.primer } : { status: "error", error: j.error ?? "Could not explain this text.", needKey: j.code === "need_key" } }));
+    const j = (await res.json()) as { primer?: Primer; error?: string; code?: string; reason?: string };
+    patch(id, (x) => ({ ...x, primer: j.primer ? { status: "ready", data: j.primer } : { status: "error", error: j.error ?? "Could not explain this text.", needKey: j.code === "need_key", why: keyWhy(j) } }));
   } catch (err) {
     patch(id, (x) => ({ ...x, primer: { status: "error", error: `Connection lost: ${String(err)}` } }));
   } finally {
@@ -286,12 +287,14 @@ async function runPiece(ix: DocIndex, piece: Piece<Simpler>) {
     if (!res.ok || !res.body) {
       let error = `Request failed (${res.status}).`;
       let needKey = false;
+      let why: KeyWhy | undefined;
       try {
-        const j = (await res.json()) as { error?: string; code?: string };
+        const j = (await res.json()) as { error?: string; code?: string; reason?: string };
         error = j.error ?? error;
         needKey = j.code === "need_key";
+        why = keyWhy(j);
       } catch {}
-      fail(ix, piece.level, error, needKey);
+      fail(ix, piece.level, error, needKey, why);
       return;
     }
     const reader = res.body.getReader();
@@ -321,9 +324,9 @@ async function runPiece(ix: DocIndex, piece: Piece<Simpler>) {
   }
 }
 
-function fail(ix: DocIndex, level: Simpler, text: string, needKey: boolean) {
+function fail(ix: DocIndex, level: Simpler, text: string, needKey: boolean, why?: KeyWhy) {
   const id = ix.article.id;
-  patch(id, (x) => ({ ...x, error: { level, text, needKey } }));
+  patch(id, (x) => ({ ...x, error: { level, text, needKey, why } }));
   // Out of free reading, or no key: stop asking until the reader does something.
   const q = queues.get(id);
   if (q && needKey) {

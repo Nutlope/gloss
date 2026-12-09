@@ -127,11 +127,11 @@ export function ExtensionPage() {
           ) : (
             <p className="ext-note">
               {ready
-                ? "The PHP2Shell write-up is a good first test."
+                ? "Free reading every day. When it runs out, Gloss asks for your Together key and carries on."
                 : phone
-                  ? "Extensions run on computers. Open this page there, in Chrome, Edge, Arc or Brave."
+                  ? "Extensions run on computers. Open this page there, in Chrome, Edge, Arc, Brave or Dia."
                   : chromium
-                    ? "Free, for Chrome, Edge, Arc, Brave and Dia."
+                    ? "Free to use every day in Chrome, Edge, Arc, Brave and Dia. Add your Together key for no limit."
                     : "For Chrome, Edge, Arc, Brave and Dia. Gloss on the web works everywhere."}
             </p>
           )}

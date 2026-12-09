@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { NotebookPen } from "lucide-react";
 import { Account } from "@/components/account/Account";
 import { Lockup } from "@/components/brand/Gloss";
+import { ExtensionCta } from "@/components/ui/ExtensionCta";
 import { KeyMenu } from "@/components/ui/KeyMenu";
 import { ListenButton } from "./Listen";
 import { SettingsMenu } from "@/components/ui/SettingsMenu";
@@ -143,6 +144,7 @@ export function TopBar({ currentN, pastTitle, listenFrom }: { currentN: number |
               <span className="min-w-[18px] rounded-full bg-[var(--rubric)] px-1.5 text-center text-[11px] font-semibold leading-[18px] tabular-nums text-white">{count}</span>
             )}
           </button>
+          <ExtensionCta compact />
           <span className="ml-1.5 max-sm:ml-0.5">
             <Account compact={!docked} />
           </span>

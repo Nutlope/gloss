@@ -7,7 +7,8 @@ import { blockEl, selectBlock, spanIn } from "@/lib/anchor";
 import { displayArticle, inlineMd, isHeading, readingMinutes, titleClass, type Article, type Run } from "@/lib/article";
 import { ARTICLE_QUESTIONS } from "@/lib/actions";
 import { SAMPLE_QUESTIONS } from "@/lib/sample-meta";
-import { fetchBrief } from "@/lib/ask";
+import { fetchBrief, LOW_FREE, openKeyMenu, readApiKey, resumeAfterKey } from "@/lib/ask";
+import { useAuth } from "@clerk/nextjs";
 import { BRAND } from "@/lib/brand";
 import { indexArticle } from "@/lib/doc";
 import { fetchText } from "@/lib/sync";
@@ -33,7 +34,7 @@ import { Lightbox } from "./Lightbox";
 import { Dock } from "@/components/ui/Dock";
 import { useFigures } from "./figures";
 import { findTerms, type Simpler } from "@/lib/simple";
-import { loadSimple, partsOf, resume, setLevel, setWords, stepLevel, useSimple, useSimpleEntry, useTerms } from "@/lib/simplify";
+import { loadSimple, partsOf, resume, retryLevel, retryPrimer, setLevel, setWords, stepLevel, useSimple, useSimpleEntry, useTerms } from "@/lib/simplify";
 
 export function Reader({ id, initial }: { id: string; initial: Article | null }) {
   const [article, setArticle] = useState<Article | null>(initial);
@@ -124,7 +125,7 @@ function ReaderInner({ article }: { article: Article }) {
   const [current, setCurrent] = useState<string | null>(null);
   const [pastTitle, setPastTitle] = useState(false);
   const [openHl, setOpenHl] = useState<OpenHighlight | null>(null);
-  const [toast, setToast] = useState<null | { kind: "resume"; n: number } | { kind: "hint" }>(null);
+  const [toast, setToast] = useState<null | { kind: "resume"; n: number } | { kind: "hint" } | { kind: "extension" } | { kind: "low" }>(null);
 
   const glosses = useGlosses(articleId);
   const highlights = useHighlights(articleId);
@@ -439,9 +440,64 @@ function ReaderInner({ article }: { article: Article }) {
 
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(null), toast.kind === "hint" ? 9000 : 6000);
+    const t = setTimeout(() => setToast(null), toast.kind === "resume" ? 6000 : 9000);
     return () => clearTimeout(t);
   }, [toast]);
+
+  // The first time someone reads a text more simply here, on a computer without the extension: it does this on any website.
+  useEffect(() => {
+    if (level === "original") return;
+    try {
+      if (localStorage.getItem("gloss:extension-tip") || document.documentElement.dataset.glossExtension) return;
+      if (!matchMedia("(hover: hover) and (min-width: 768px)").matches) return;
+    } catch {
+      return;
+    }
+    const t = setTimeout(() => {
+      // Not while something went wrong, such as the free reading running out.
+      if (useSimple.getState().by[ix.article.id]?.error) return;
+      setToast((now) => now ?? { kind: "extension" });
+      try {
+        localStorage.setItem("gloss:extension-tip", "1");
+      } catch {}
+    }, 6000);
+    return () => clearTimeout(t);
+  }, [level, ix]);
+
+  // A key saved in the key menu, or signing in (which doubles the free reading): what stopped for want of one starts again.
+  const resumeStopped = useCallback(() => {
+    setToast((t) => (t?.kind === "low" ? null : t));
+    resumeAfterKey(ix);
+    const e = useSimple.getState().by[ix.article.id];
+    if (e?.primer?.status === "error" && e.primer.needKey) retryPrimer(ix);
+    if (e?.error?.needKey) retryLevel(ix, () => currentRef.current);
+  }, [ix]);
+  useEffect(() => {
+    window.addEventListener("gloss:key-saved", resumeStopped);
+    return () => window.removeEventListener("gloss:key-saved", resumeStopped);
+  }, [resumeStopped]);
+  const { isSignedIn } = useAuth();
+  const wasSignedIn = useRef(isSignedIn);
+  useEffect(() => {
+    if (wasSignedIn.current === false && isSignedIn) resumeStopped();
+    wasSignedIn.current = isSignedIn;
+  }, [isSignedIn, resumeStopped]);
+
+  // Once a day, when the free reading on the shared key is nearly spent: before it runs out, not after.
+  useEffect(() => {
+    const onFree = (e: Event) => {
+      const left = (e as CustomEvent<number>).detail;
+      if (!(left > 0 && left <= LOW_FREE) || readApiKey()) return;
+      const day = new Date().toISOString().slice(0, 10);
+      try {
+        if (localStorage.getItem("gloss:low-note") === day) return;
+        localStorage.setItem("gloss:low-note", day);
+      } catch {}
+      setToast((now) => now ?? { kind: "low" });
+    };
+    window.addEventListener("gloss:free", onFree);
+    return () => window.removeEventListener("gloss:free", onFree);
+  }, []);
 
   const dismissHint = () => {
     try {
@@ -712,9 +768,7 @@ function ReaderInner({ article }: { article: Article }) {
                   ❦
                 </p>
                 {article.source && <p>From {article.source}.</p>}
-                <p className="mt-1">
-                  Read every website this way with <ExtensionLine />
-                </p>
+                <ExtensionLine className="mt-1" />
                 <p className="mt-1">
                   Glosses are powered by DeepSeek V4.1 Flash, served by{" "}
                   <a href={BRAND.togetherUrl} target="_blank" rel="noopener noreferrer" className="text-ink-2 underline decoration-rule-strong underline-offset-4 hover:text-ink">
@@ -784,6 +838,29 @@ function ReaderInner({ article }: { article: Article }) {
             >
               Start over
             </button>
+          </Toast>
+        )}
+        {toast?.kind === "low" && (
+          <Toast onClose={() => setToast(null)}>
+            <span>Today&apos;s free reading is almost used up.</span>
+            <button
+              type="button"
+              onClick={() => {
+                setToast(null);
+                openKeyMenu();
+              }}
+              className="font-medium underline decoration-lens-mute underline-offset-4"
+            >
+              Add your key
+            </button>
+          </Toast>
+        )}
+        {toast?.kind === "extension" && (
+          <Toast onClose={() => setToast(null)}>
+            <span>Gloss for Chrome does this on any website.</span>
+            <Link href="/extension" className="font-medium underline decoration-lens-mute underline-offset-4">
+              Get the extension
+            </Link>
           </Toast>
         )}
         {toast?.kind === "hint" && (

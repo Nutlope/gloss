@@ -196,10 +196,25 @@ a { color: inherit; }
 .more:hover { color: var(--ink); }
 
 .trouble { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--pen-wash); font-size: 13px; line-height: 1.45; color: var(--pen-text); }
+.body > .trouble:first-child { margin-top: 0; }
 .trouble .acts { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .trouble button { font-weight: 500; color: var(--ink); text-decoration: underline; text-decoration-color: var(--rule-strong); text-underline-offset: 4px; }
+.trouble.is-key { color: var(--ink-2); background: var(--sunk); }
+.trouble .key-title { margin-bottom: 2px; font-weight: 500; color: var(--ink); }
+.trouble.is-key .acts { margin-top: 10px; align-items: center; gap: 4px 16px; }
+.trouble .key-add { height: 32px; padding: 0 14px; border-radius: 9px; background: var(--pen); color: #fff; text-decoration: none; }
+.trouble .key-add:hover { filter: brightness(1.06); }
 .empty { font-size: 14px; line-height: 1.5; color: var(--ink-2); }
 .empty b { font-weight: 500; color: var(--ink); }
+
+.credit { padding: 10px 16px 12px; border-top: 1px solid var(--rule); font-size: 12px; line-height: 1.3; color: var(--ink-3); }
+.credit-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.credit-add { flex: none; font-weight: 500; color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--rule-strong); text-underline-offset: 3px; }
+.credit-add:hover { color: var(--ink); }
+.credit .meter { display: block; margin-top: 7px; height: 3px; border-radius: 3px; background: var(--sunk); overflow: hidden; }
+.credit .meter > span { display: block; height: 100%; border-radius: 3px; background: var(--ink-4); transition: width 0.6s var(--ease-out); }
+.credit.is-low { color: var(--pen-text); }
+.credit.is-low .meter > span { background: var(--pen); }
 
 .foot { display: flex; align-items: center; gap: 6px; padding: 9px 10px 9px 16px; border-top: 1px solid var(--rule); font-size: 12.5px; color: var(--ink-3); }
 .foot .link { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-2); text-decoration: none; font-weight: 500; }

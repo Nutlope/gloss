@@ -7,7 +7,7 @@
  * so it has no access to the sites you visit until you ask.
  */
 
-import { getSettings, ALLOWED_PATHS, type ApiRequest, type ApiReply, type ToContent, type ToBackground } from "./shared";
+import { getSettings, ALLOWED_PATHS, type ApiRequest, type ApiReply, type Free, type ToContent, type ToBackground } from "./shared";
 
 /** Puts the content script on the tab, once, then hands it the message. */
 async function deliver(tab: chrome.tabs.Tab | undefined, msg: ToContent) {
@@ -61,10 +61,62 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   else if (info.menuItemId === "gloss-page") deliver(tab, { type: "toggle", shortcut: sc });
 });
 
-chrome.runtime.onMessage.addListener((msg: ToBackground) => {
+chrome.runtime.onMessage.addListener((msg: ToBackground, _sender, reply) => {
   if (msg.type === "options") chrome.runtime.openOptionsPage();
   else if (msg.type === "open") chrome.tabs.create({ url: msg.url });
+  else if (msg.type === "key") void openKeyWindow();
+  else if (msg.type === "free") {
+    void free().then(reply);
+    return true;
+  } else if (msg.type === "saveKey") {
+    void saveKey(msg.key).then(reply);
+    return true;
+  }
+  return false;
 });
+
+/** One small window for the key, brought forward if it is already open (found by its page: the worker forgets between wakes). */
+async function openKeyWindow() {
+  const url = chrome.runtime.getURL("key.html");
+  const [open] = await chrome.runtime.getContexts({ contextTypes: [chrome.runtime.ContextType.TAB], documentUrls: [url] });
+  if (open && open.windowId >= 0) {
+    await chrome.windows.update(open.windowId, { focused: true });
+    return;
+  }
+  await chrome.windows.create({ url, type: "popup", width: 440, height: 450, focused: true });
+}
+
+/** Today's free reading on the shared key, for the reader this browser is signed in as (or its address). */
+async function free(): Promise<Free> {
+  const { server, apiKey } = await getSettings();
+  if (apiKey) return { own: true, house: true, left: null, signedIn: false };
+  try {
+    const res = await fetch(`${server}/api/key`, { credentials: "include", signal: AbortSignal.timeout(8000) });
+    const j = (await res.json()) as { house?: boolean; free?: { left: number; signedIn: boolean } | null };
+    return { own: false, house: Boolean(j.house), left: j.free ? j.free.left : null, signedIn: Boolean(j.free?.signedIn) };
+  } catch {
+    return { own: false, house: true, left: null, signedIn: false };
+  }
+}
+
+/** Asks Together, through the Gloss server, whether the key works (a free model listing), then keeps it here. */
+async function saveKey(key: string): Promise<{ ok: boolean; error?: string }> {
+  const k = key.trim();
+  if (!k) {
+    await chrome.storage.local.remove("apiKey");
+    return { ok: true };
+  }
+  const { server } = await getSettings();
+  try {
+    const res = await fetch(`${server}/api/key`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ apiKey: k }), signal: AbortSignal.timeout(12_000) });
+    const j = (await res.json()) as { ok?: boolean };
+    if (!j.ok) return { ok: false, error: "Together didn't accept that key. Check it and try again." };
+  } catch {
+    return { ok: false, error: `Couldn't reach ${new URL(server).host} to check the key. Try again in a moment.` };
+  }
+  await chrome.storage.local.set({ apiKey: k });
+  return { ok: true };
+}
 
 /**
  * Requests to the Gloss server go through here. The page's own rules (its
@@ -93,7 +145,8 @@ chrome.runtime.onConnect.addListener((port) => {
         credentials: "include",
         signal: ctrl.signal,
       });
-      send({ type: "head", status: res.status, ok: res.ok });
+      const left = res.headers.get("X-Free-Left");
+      send({ type: "head", status: res.status, ok: res.ok, ...(left !== null && !apiKey ? { free: Number(left) } : {}) });
       if (res.body) {
         const reader = res.body.getReader();
         const dec = new TextDecoder();

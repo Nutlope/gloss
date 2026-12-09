@@ -1,14 +1,15 @@
 "use client";
 
-import { Show, SignInButton } from "@clerk/nextjs";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowUpRight, Feather, MessageCirclePlus, RotateCcw, X } from "lucide-react";
-import { openKeyMenu, startGloss } from "@/lib/ask";
+import { startGloss } from "@/lib/ask";
 import { LEVELS, levelHint, levelLabel, nextLevel, type Level, type Term } from "@/lib/simple";
 import { retryLevel, retryPrimer, setLevel, setWords, stepLevel, useSimple, useSimpleEntry } from "@/lib/simplify";
 import { barBtn } from "@/components/ui/Popover";
 import { useExtensionInstalled } from "@/lib/extension";
 import { useReader } from "./context";
+import { OutOfFree } from "./OutOfFree";
+import type { KeyWhy } from "@/lib/key-need";
 
 /* ---------------- the top bar's button ---------------- */
 
@@ -122,7 +123,7 @@ export function PrimerCard({ onTerm }: { onTerm: (i: number) => void }) {
       )}
 
       {/* One message when both requests ran into the same wall: "Try again" below retries both. */}
-      {p?.status === "error" && !(e.error && e.level !== "original" && e.error.text === p.error) && <Trouble text={p.error} needKey={p.needKey} onRetry={() => retryPrimer(ix)} />}
+      {p?.status === "error" && !(e.error && e.level !== "original" && (e.error.text === p.error || (e.error.needKey && p.needKey))) && <Trouble text={p.error} needKey={p.needKey} why={p.why} onRetry={() => retryPrimer(ix)} />}
 
       {terms.length > 0 && (
         <p className="eli5-words">
@@ -140,30 +141,17 @@ export function PrimerCard({ onTerm }: { onTerm: (i: number) => void }) {
         </p>
       )}
 
-      {e.error && e.level !== "original" && <Trouble text={e.error.text} needKey={e.error.needKey} onRetry={() => retryLevel(ix, focus)} />}
+      {e.error && e.level !== "original" && <Trouble text={e.error.text} needKey={e.error.needKey} why={e.error.why} onRetry={() => retryLevel(ix, focus)} />}
     </section>
   );
 }
 
-function Trouble({ text, needKey, onRetry }: { text: string; needKey?: boolean; onRetry: () => void }) {
+function Trouble({ text, needKey, why, onRetry }: { text: string; needKey?: boolean; why?: KeyWhy; onRetry: () => void }) {
+  if (needKey) return <OutOfFree why={why} className="mt-4" />;
   return (
     <div className="mt-4 rounded-[12px] bg-rubric-wash px-3.5 py-3 text-[13px] leading-snug">
       <p className="text-rubric-text">{text}</p>
       <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-        {needKey && (
-          <>
-            <button type="button" onClick={openKeyMenu} className="font-medium text-ink underline decoration-rule-strong underline-offset-4">
-              Add your Together key
-            </button>
-            <Show when="signed-out">
-              <SignInButton mode="modal">
-                <button type="button" className="font-medium text-ink underline decoration-rule-strong underline-offset-4">
-                  Sign in
-                </button>
-              </SignInButton>
-            </Show>
-          </>
-        )}
         <button type="button" onClick={onRetry} className="inline-flex items-center gap-1 font-medium text-ink underline decoration-rule-strong underline-offset-4">
           <RotateCcw size={12} /> Try again
         </button>
@@ -297,12 +285,15 @@ export function LevelChip() {
 }
 
 /** The extension, offered at the end of a text, unless the reader has it. */
-export function ExtensionLine() {
+export function ExtensionLine({ className = "" }: { className?: string }) {
   const installed = useExtensionInstalled();
   if (installed) return null;
   return (
-    <a href="/extension" className="inline-flex items-center gap-1 text-ink-2 underline decoration-rule-strong underline-offset-4 transition-colors hover:text-ink">
-      Gloss for Chrome <ArrowUpRight size={13} />
-    </a>
+    <p className={className}>
+      Read every website this way with{" "}
+      <a href="/extension" className="inline-flex items-center gap-1 text-ink-2 underline decoration-rule-strong underline-offset-4 transition-colors hover:text-ink">
+        Gloss for Chrome <ArrowUpRight size={13} />
+      </a>
+    </p>
   );
 }

@@ -12,10 +12,10 @@ import { morph, prefersReduced, type Morphing } from "../../lib/morph";
 import { eventReader, findTerms, nearestPiece, nextLevel, piecesFor, windowItems, type Level, type Piece, type Primer, type SimpleEvent, type Simpler } from "../../lib/simple";
 import type { Source, StreamEvent } from "../../lib/models";
 import { findArticle, type Found, type Part } from "./content/article";
-import { post, postJson, problem } from "./content/api";
+import { freeListeners, post, postJson, problem } from "./content/api";
 import { fontsCss, pageCss, PEN } from "./content/styles";
 import { Ui, type AnswerView, type PanelState, type PrimerView, type Trouble } from "./content/ui";
-import { getSettings, type Settings, type ToContent, type ToBackground } from "./shared";
+import { getSettings, type Free, type Settings, type ToContent, type ToBackground } from "./shared";
 
 /** How a part of the page shows right now. */
 type View = {
@@ -77,6 +77,9 @@ class Gloss {
   private shortcut = "";
   private theme: "light" | "dark" = "light";
 
+  /** Today's free reading on the shared key, or the reader's own key. */
+  private credit: Free | null = null;
+
   private primer: PrimerView = { status: "idle" };
   private primerData: Primer | null = null;
   private texts: Record<Simpler, Record<string, string>> = { plain: {}, five: {} };
@@ -116,10 +119,58 @@ class Gloss {
       close: () => this.close(),
       retry: () => this.retry(),
       options: () => send({ type: "options" }),
-      signIn: () => send({ type: "open", url: `${this.settings?.server ?? ""}/library` }),
+      key: () => send({ type: "key" }),
+      signIn: () => {
+        send({ type: "open", url: `${this.settings?.server ?? ""}/library` });
+        // Back on this page after signing in: the doubled free reading picks up where Gloss stopped.
+        const back = () => {
+          if (document.visibilityState !== "visible") return;
+          document.removeEventListener("visibilitychange", back);
+          this.recover();
+        };
+        document.addEventListener("visibilitychange", back);
+      },
       openInGloss: () => this.openInGloss(),
       expanded: () => (this.keepOpen = true),
     });
+    // Every request on the shared key says what is left of today's free reading.
+    freeListeners.add((left) => {
+      if (this.credit?.own) return;
+      this.credit = { own: false, house: true, signedIn: this.credit?.signedIn ?? false, left };
+      this.renderPanel();
+    });
+    // A key saved in the key window: pick up where Gloss stopped, without a click.
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area !== "local" || !("apiKey" in changes)) return;
+      const key = typeof changes.apiKey.newValue === "string" ? changes.apiKey.newValue : "";
+      if (this.settings) this.settings.apiKey = key;
+      void this.loadCredit();
+      if (key) this.recover();
+    });
+  }
+
+  private async loadCredit() {
+    try {
+      this.credit = (await chrome.runtime.sendMessage({ type: "free" } satisfies ToBackground)) as Free;
+      this.renderPanel();
+    } catch {}
+  }
+
+  /** After a key arrives: whatever stopped for want of one starts again. */
+  private recover() {
+    if (this.active && (this.error?.needKey || (this.primer.status === "error" && this.primer.error?.needKey))) {
+      this.stopped = false;
+      this.retry();
+    }
+    const view = this.answerView;
+    const last = view?.turns[view.turns.length - 1];
+    if (view && last?.error?.needKey && this.answerCtx) {
+      last.error = undefined;
+      last.text = "";
+      last.streaming = true;
+      this.ui.updateAnswer(view, this.answerHandlers().cite);
+      this.stream((this.answerCtx.thread.from as number | undefined) ?? undefined);
+    }
   }
 
   /* ---------------- turning on and off ---------------- */
@@ -138,6 +189,7 @@ class Gloss {
   private async open() {
     if (this.href !== location.href) this.reset();
     this.settings = await getSettings();
+    void this.loadCredit();
     this.last = this.settings.level;
     this.words = this.settings.words;
     if (!this.found) this.found = findArticle(document, this.ui.host);
@@ -608,6 +660,7 @@ class Gloss {
       progress,
       error: this.error && this.error.level === lv ? this.error : null,
       shortcut: this.shortcut,
+      credit: this.credit,
     });
   }
 

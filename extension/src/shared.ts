@@ -31,7 +31,27 @@ export async function getSettings(): Promise<Settings> {
 export const ALLOWED_PATHS = ["/api/simple", "/api/simplify", "/api/ask"];
 
 export type ToContent = { type: "ping" } | { type: "toggle"; shortcut?: string } | { type: "explain"; text?: string; shortcut?: string };
-export type ToBackground = { type: "options" } | { type: "open"; url: string };
+export type ToBackground =
+  | { type: "options" }
+  | { type: "open"; url: string }
+  /** The small window for the reader's Together key, over the page they are on. */
+  | { type: "key" }
+  /** Today's free use on the shared key, and whether the reader has their own. */
+  | { type: "free" }
+  /** Check a key with Together (through the Gloss server), then keep it. Empty removes it. */
+  | { type: "saveKey"; key: string };
+
+/** Today's free reading, as the server counts it: the share left (0 to 1), and whether it knows who you are. */
+export type Free = { own: boolean; house: boolean; left: number | null; signedIn: boolean };
+
+/** The server counts days in UTC: when today's free reading comes back, in the reader's own time. */
+export function resetsAt(): string {
+  const now = new Date();
+  const next = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1));
+  if (next.getTime() - now.getTime() < 3_600_000) return "within the hour";
+  const time = !next.getHours() && !next.getMinutes() ? "midnight" : next.toLocaleTimeString([], next.getMinutes() ? { hour: "numeric", minute: "2-digit" } : { hour: "numeric" });
+  return `at ${time}${next.getDate() !== now.getDate() && time !== "midnight" ? " tomorrow" : ""}`;
+}
 
 export type ApiRequest = { path: string; body: unknown };
-export type ApiReply = { type: "head"; status: number; ok: boolean } | { type: "chunk"; text: string } | { type: "end" } | { type: "fail"; text: string };
+export type ApiReply = { type: "head"; status: number; ok: boolean; free?: number } | { type: "chunk"; text: string } | { type: "end" } | { type: "fail"; text: string };

@@ -1,5 +1,6 @@
 /** Requests to the Gloss server, carried by the service worker and streamed back. */
 
+import { keyWhy, type KeyWhy } from "../../../lib/key-need";
 import type { ApiReply } from "../shared";
 
 export type Handlers = {
@@ -9,13 +10,19 @@ export type Handlers = {
   fail?: (text: string) => void;
 };
 
+/** Told what is left of today's free reading, whenever the server says (every request on the shared key). */
+export const freeListeners = new Set<(left: number) => void>();
+
 /** Sends a request; returns a function that stops it. */
 export function post(path: string, body: unknown, on: Handlers): () => void {
   let over = false;
   const port = chrome.runtime.connect({ name: "gloss-api" });
   port.onMessage.addListener((m: ApiReply) => {
     if (over) return;
-    if (m.type === "head") on.head?.(m.status, m.ok);
+    if (m.type === "head") {
+      if (typeof m.free === "number") for (const f of freeListeners) f(m.free);
+      on.head?.(m.status, m.ok);
+    }
     else if (m.type === "chunk") on.chunk?.(m.text);
     else if (m.type === "end") {
       over = true;
@@ -66,11 +73,12 @@ export function postJson<T>(path: string, body: unknown): { done: Promise<JsonRe
 }
 
 /** What the server said went wrong, and whether a key or signing in would fix it. */
-export function problem(status: number, raw: unknown): { text: string; needKey: boolean; signIn: boolean } {
-  const j = (raw ?? {}) as { error?: string; code?: string; signIn?: boolean };
+export function problem(status: number, raw: unknown): { text: string; needKey: boolean; signIn: boolean; why?: KeyWhy } {
+  const j = (raw ?? {}) as { error?: string; code?: string; signIn?: boolean; reason?: string };
   return {
     text: j.error ?? (status ? `Something went wrong (${status}).` : "Gloss couldn't be reached."),
     needKey: j.code === "need_key",
     signIn: Boolean(j.signIn),
+    why: keyWhy(j),
   };
 }

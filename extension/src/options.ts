@@ -1,6 +1,6 @@
 /** The settings page: how simple, the shortcut, the reader's own key and server. */
 
-import { DEFAULT_SERVER, getSettings } from "./shared";
+import { DEFAULT_SERVER, getSettings, type ToBackground } from "./shared";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -27,8 +27,15 @@ async function init() {
 
   const key = $<HTMLInputElement>("key");
   key.value = s.apiKey;
+  key.addEventListener("input", () => key.setCustomValidity(""));
   $("saveKey").addEventListener("click", async () => {
-    await chrome.storage.local.set({ apiKey: key.value.trim() });
+    // Checked with Together first, as the key window does; an empty field removes the key.
+    const r = (await chrome.runtime.sendMessage({ type: "saveKey", key: key.value } satisfies ToBackground)) as { ok: boolean; error?: string };
+    if (!r.ok) {
+      key.setCustomValidity(r.error ?? "That key didn't work.");
+      key.reportValidity();
+      return;
+    }
     flash("keySaved");
   });
 

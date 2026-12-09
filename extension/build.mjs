@@ -15,7 +15,7 @@ const watch = process.argv.includes("--watch");
 const server = local ? "http://localhost:3100" : "https://www.usegloss.io";
 
 const options = {
-  entryPoints: ["background", "content", "site", "options"].map((n) => join(here, "src", `${n}.ts`)),
+  entryPoints: ["background", "content", "site", "options", "key"].map((n) => join(here, "src", `${n}.ts`)),
   outdir: dist,
   bundle: true,
   format: "iife",

@@ -120,5 +120,6 @@ export function needKey(state: FreeState | null, message?: string): Response {
         : state.signedIn
           ? "That's today's free reading. Add your Together API key to keep going, or come back tomorrow."
           : "That's today's free reading. Sign in for more, or add your Together API key to keep going.");
-  return Response.json({ error, code: "need_key", signIn: Boolean(state && !state.signedIn && state.reason === "reader") }, { status: state ? 429 : 401, headers: { "X-Free-Left": "0" } });
+  const reason = state?.reason === "everyone" ? "everyone" : state ? "reader" : "start";
+  return Response.json({ error, code: "need_key", reason, signIn: Boolean(state && !state.signedIn && state.reason === "reader") }, { status: state ? 429 : 401, headers: { "X-Free-Left": "0" } });
 }
