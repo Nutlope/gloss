@@ -168,7 +168,8 @@ function ReaderInner({ article }: { article: Article }) {
       if (!k) continue;
       const t = texts[k];
       if (!t) {
-        if (!simple.error) out.set(b.id, { rewriting: true });
+        // An error at another level says nothing about this one.
+        if (simple.error?.level !== level) out.set(b.id, { rewriting: true });
         continue;
       }
       if (b.type === "pre") out.set(b.id, { caption: t });

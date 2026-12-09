@@ -315,11 +315,17 @@ async function runPiece(ix: DocIndex, piece: Piece<Simpler>) {
   } finally {
     inflight.delete(tag);
     clear();
-    // Parts the model skipped go back in the queue once, as a piece of their own.
     const missed = piece.items.filter((it) => !got.has(it.k));
-    if (requeued) return;
-    if (missed.length && missed.length < piece.items.length && !useSimple.getState().by[id]?.error) {
+    if (requeued || !missed.length || ctrl.signal.aborted || useSimple.getState().by[id]?.error) return;
+    if (missed.length < piece.items.length) {
+      // Parts the model skipped go back in the queue as a piece of their own.
       queues.get(id)?.pieces.push({ level: piece.level, items: missed, at: doc.items.findIndex((it) => it.k === missed[0].k) });
+    } else if (!piece.tries) {
+      // Nothing came back at all: ask once more before saying so.
+      queues.get(id)?.pieces.push({ ...piece, tries: 1 });
+    } else {
+      // Still nothing: say so, or those paragraphs would show as rewriting forever.
+      fail(ix, piece.level, "Part of the text came back without a rewrite.", false);
     }
   }
 }

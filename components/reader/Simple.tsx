@@ -123,7 +123,7 @@ export function PrimerCard({ onTerm }: { onTerm: (i: number) => void }) {
       )}
 
       {/* One message when both requests ran into the same wall: "Try again" below retries both. */}
-      {p?.status === "error" && !(e.error && e.level !== "original" && (e.error.text === p.error || (e.error.needKey && p.needKey))) && <Trouble text={p.error} needKey={p.needKey} why={p.why} onRetry={() => retryPrimer(ix)} />}
+      {p?.status === "error" && !(e.error && e.error.level === e.level && (e.error.text === p.error || (e.error.needKey && p.needKey))) && <Trouble text={p.error} needKey={p.needKey} why={p.why} onRetry={() => retryPrimer(ix)} />}
 
       {terms.length > 0 && (
         <p className="eli5-words">
@@ -141,7 +141,7 @@ export function PrimerCard({ onTerm }: { onTerm: (i: number) => void }) {
         </p>
       )}
 
-      {e.error && e.level !== "original" && <Trouble text={e.error.text} needKey={e.error.needKey} why={e.error.why} onRetry={() => retryLevel(ix, focus)} />}
+      {e.error && e.error.level === e.level && <Trouble text={e.error.text} needKey={e.error.needKey} why={e.error.why} onRetry={() => retryLevel(ix, focus)} />}
     </section>
   );
 }
