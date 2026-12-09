@@ -1,10 +1,11 @@
-<a href="https://usegloss.io">
-  <img alt="Gloss" src="./public/og.png">
-  <h1 align="center">Gloss</h1>
-</a>
+<p align="center">
+  <a href="https://www.usegloss.io"><img alt="Gloss" src="./public/og.png"></a>
+</p>
+
+<h1 align="center">Gloss</h1>
 
 <p align="center">
-  An open source AI reader for articles and PDFs. Select any line, ask a question, and get a cited answer in the margin. Powered by Together.ai.
+  An open source AI reader for articles and PDFs: select any line, ask a question and get a cited answer in the margin, or read the whole text in plain English or like you're five, on the site or on any page with the Chrome extension. <a href="https://www.usegloss.io">usegloss.io</a>
 </p>
 
 ## Tech stack
@@ -14,7 +15,7 @@
 - [Exa](https://exa.ai) for web search
 - [LiteParse](https://github.com/run-llama/liteparse) for in-browser PDF parsing, with Qwen on Together for scanned pages
 - [Clerk](https://clerk.com) for optional auth and [Neon](https://neon.tech) for syncing your library
-- Next.js app router with Tailwind
+- Next.js app router with Tailwind, and a Manifest V3 Chrome extension in `extension/` that shares the site's rewrite code
 
 ## Cloning & running
 
@@ -26,9 +27,15 @@
    - **Exa API key** (optional, for web search): `EXA_API_KEY=`
 3. Run `npm install` and `npm run db:migrate` to install dependencies and create the tables
 4. Run `npm run dev` and open http://localhost:3100
+5. For the extension: `cd extension && npm install && npm run local`, then load `extension/dist-local` at `chrome://extensions` with Developer mode on and press Alt+Shift+E on any article. `npm run build` packs the zip the site offers at `/extension`.
 
-## Future Tasks
+## Roadmap
 
-- [ ] Ship it as a browser extension that opens the same margin on any page
+- [ ] Put the extension in the Chrome Web Store so it installs in one click
 - [ ] Let a gloss compare two passages you pick at once
 - [ ] Move the shared-key rate limit to a store like Upstash so it holds across instances
+- A Firefox build is skipped for now: the extension is only tested on Chromium browsers (Chrome, Edge, Arc, Brave and Dia).
+
+## Security
+
+`TOGETHER_API_KEY` stays on the server. A reader's own key lives in their browser (or in the extension's local storage), goes along only with their own requests and is never saved on the server. The extension reads a page only when you press the shortcut or click its button.
