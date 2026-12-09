@@ -145,7 +145,8 @@ export class Ui {
   constructor(private act: PanelActions) {
     this.host = document.createElement("gloss-ui");
     this.host.setAttribute("style", "all: initial; position: fixed; inset: 0 auto auto 0; width: 0; height: 0; z-index: 2147483646;");
-    const shadow = this.host.attachShadow({ mode: "open" });
+    // Closed, so the page's own scripts can't reach in and press Gloss's buttons.
+    const shadow = this.host.attachShadow({ mode: "closed" });
     shadow.append(h("style", {}, UI_CSS));
     this.root = h("div", { class: "root" });
     shadow.append(this.root);
@@ -282,6 +283,8 @@ export class Ui {
       return body;
     }
     const p = s.primer;
+    // Trouble with the rewrite comes first, above the summary, so its way on is never below the fold.
+    if (s.error && s.level !== "original") body.append(this.trouble(s.error));
     // Only a summary gets the heading: a card saying the free reading is used up stands on its own.
     if (p.status !== "error") body.append(h("p", { class: "label" }, "Summary"));
     if (p.status === "loading" || p.status === "idle") {
@@ -340,7 +343,6 @@ export class Ui {
           );
       }
     }
-    if (s.error && s.level !== "original") body.append(this.trouble(s.error));
     return body;
   }
 

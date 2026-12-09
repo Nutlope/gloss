@@ -1,7 +1,7 @@
 import { PRIMER_TASK, simpleSystem } from "@/lib/simple-prompts";
 import { completeJSON, DEFAULT_MODEL } from "@/lib/together";
 import { termIn, tidyRewrite, type Primer, type SimpleDoc } from "@/lib/simple";
-import { chargeFree, checkFree, estimateUsd, needKey } from "@/lib/quota";
+import { chargeFree, checkFree, estimateUsd, holdFree, needKey } from "@/lib/quota";
 import { MODELS } from "@/lib/models";
 import { validDoc } from "@/lib/simple-server";
 
@@ -31,21 +31,30 @@ export async function POST(req: Request) {
     if (!free.ok) return needKey(free);
   }
 
-  const result = await completeJSON<Primer>({
-    model: DEFAULT_MODEL,
-    apiKey,
-    signal: req.signal,
-    maxTokens: 3000,
-    messages: [
-      { role: "system", content: simpleSystem(doc) },
-      { role: "user", content: PRIMER_TASK },
-    ],
-  });
-  if (free) {
-    const chars = doc.items.reduce((a, it) => a + it.text.length, 0);
-    await chargeFree(free.subject, result.ok ? result.usage.costUsd : estimateUsd(chars, MODELS[DEFAULT_MODEL].inPerM));
+  const release = free ? holdFree(free.subject) : () => {};
+  if (!release) return needKey({ ...free!, ok: false, reason: "burst" });
+  let result: Awaited<ReturnType<typeof completeJSON<Primer>>>;
+  try {
+    result = await completeJSON<Primer>({
+      model: DEFAULT_MODEL,
+      apiKey,
+      signal: req.signal,
+      maxTokens: 3000,
+      messages: [
+        { role: "system", content: simpleSystem(doc) },
+        { role: "user", content: PRIMER_TASK },
+      ],
+    });
+    if (free) {
+      const chars = doc.items.reduce((a, it) => a + it.text.length, 0);
+      // Together turning the request away (busy) read nothing, so it costs nothing.
+      await chargeFree(free.subject, result.ok ? result.usage.costUsd : result.busy ? 0 : estimateUsd(chars, MODELS[DEFAULT_MODEL].inPerM));
+    }
+  } finally {
+    release();
   }
-  if (!result.ok) return Response.json({ error: result.error }, { status: 502 });
+  // Together asking to slow down is a 503 with `busy`, which the clients wait out and ask again.
+  if (!result.ok) return Response.json({ error: result.error, ...(result.busy ? { busy: true } : {}) }, { status: result.busy ? 503 : 502 });
 
   const all = [doc.title, ...doc.items.map((it) => it.text)].join("\n");
   const seen = new Set<string>();

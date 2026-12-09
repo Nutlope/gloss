@@ -24,9 +24,23 @@ export function useExtensionInstalled(): boolean {
   return on;
 }
 
-/** The extension's shortcut, as this computer writes it. Empty until mounted, so the server render matches. */
-export function useShortcut(): string {
-  const [keys, setKeys] = useState("");
-  useEffect(() => setKeys(/Mac|iPhone|iPad/.test(navigator.platform) ? "⌥⇧E" : "Alt+Shift+E"), []);
+/**
+ * The extension's shortcut, as this computer writes it: the keys the browser
+ * gave it once it is installed, null when the browser gave it none. Empty
+ * until mounted, so the server render matches.
+ */
+export function useShortcut(): string | null {
+  const [keys, setKeys] = useState<string | null>("");
+  useEffect(() => {
+    const read = () => {
+      const given = document.documentElement.dataset.glossKeys;
+      if (given === undefined) setKeys(/Mac|iPhone|iPad/.test(navigator.platform) ? "⌥⇧E" : "Alt+Shift+E");
+      // The browser already writes them the way this computer does: ⌥⇧E on a Mac, Alt+Shift+E elsewhere.
+      else setKeys(given || null);
+    };
+    read();
+    window.addEventListener("gloss:extension", read);
+    return () => window.removeEventListener("gloss:extension", read);
+  }, []);
   return keys;
 }

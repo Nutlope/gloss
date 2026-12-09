@@ -27,6 +27,17 @@ export async function getSettings(): Promise<Settings> {
   };
 }
 
+/** The settings a page needs, read without the reader's key: only the service worker ever holds that. */
+export async function getPageSettings(): Promise<PageSettings> {
+  const s = (await chrome.storage.local.get(["server", "level", "words"])) as Partial<Settings>;
+  return {
+    server: (typeof s.server === "string" && /^https?:\/\//.test(s.server) ? s.server : DEFAULT_SERVER).replace(/\/+$/, ""),
+    level: s.level === "five" ? "five" : "plain",
+    words: s.words !== false,
+  };
+}
+export type PageSettings = Omit<Settings, "apiKey">;
+
 /** The server routes the page may call through the extension. */
 export const ALLOWED_PATHS = ["/api/simple", "/api/simplify", "/api/ask"];
 
@@ -39,7 +50,9 @@ export type ToBackground =
   /** Today's free use on the shared key, and whether the reader has their own. */
   | { type: "free" }
   /** Check a key with Together (through the Gloss server), then keep it. Empty removes it. */
-  | { type: "saveKey"; key: string };
+  | { type: "saveKey"; key: string }
+  /** The shortcut the browser gave the extension, empty when it gave none, for the Gloss site to show. */
+  | { type: "shortcut" };
 
 /** Today's free reading, as the server counts it: the share left (0 to 1), and whether it knows who you are. */
 export type Free = { own: boolean; house: boolean; left: number | null; signedIn: boolean };

@@ -43,25 +43,57 @@ export type SimpleEvent =
   | { type: "item"; k: string; text: string }
   | { type: "usage"; usage: Usage }
   | { type: "done" }
-  | { type: "error"; text: string };
+  /** `busy`: Together asked to slow down; the client rests and asks again. */
+  | { type: "error"; text: string; busy?: boolean };
 
 /** Past this a long text is sent as a window around the reader, like an answer's. */
 export const SIMPLE_BUDGET = 360_000;
+/**
+ * A rewrite needs less around it than the summary of the whole: a book or a long
+ * paper sends this much around each piece, which reads faster and costs less.
+ */
+export const REWRITE_BUDGET = 150_000;
 
 /** The items closest to `focus`, within the budget. */
-export function windowItems(items: SimpleItem[], focus = 0): { items: SimpleItem[]; partial: boolean } {
+export function windowItems(items: SimpleItem[], focus = 0, budget = SIMPLE_BUDGET): { items: SimpleItem[]; partial: boolean } {
   const total = items.reduce((a, it) => a + it.text.length, 0);
-  if (total <= SIMPLE_BUDGET) return { items, partial: false };
+  if (total <= budget) return { items, partial: false };
   let lo = Math.max(0, Math.min(items.length - 1, focus));
   let hi = lo;
   let used = items[lo]?.text.length ?? 0;
   while (lo > 0 || hi < items.length - 1) {
     const before = used;
-    if (hi < items.length - 1 && used + items[hi + 1].text.length <= SIMPLE_BUDGET) used += items[++hi].text.length;
-    if (lo > 0 && used + items[lo - 1].text.length <= SIMPLE_BUDGET) used += items[--lo].text.length;
+    if (hi < items.length - 1 && used + items[hi + 1].text.length <= budget) used += items[++hi].text.length;
+    if (lo > 0 && used + items[lo - 1].text.length <= budget) used += items[--lo].text.length;
     if (used === before) break;
   }
   return { items: items.slice(lo, hi + 1), partial: true };
+}
+
+/**
+ * The window sent with a piece that starts at part `at`. Pieces near one another
+ * get the very same window, so Together's prompt cache serves it rather than
+ * reading a long text afresh for every piece. Windows are fixed stretches of
+ * the text, half a window apart; a piece's window reaches a quarter of a
+ * window either side of the stretch the piece starts in.
+ */
+export function windowFor(items: SimpleItem[], at: number, budget = REWRITE_BUDGET): { items: SimpleItem[]; partial: boolean } {
+  const total = items.reduce((a, it) => a + it.text.length, 0);
+  if (total <= budget) return { items, partial: false };
+  const step = budget / 2;
+  let pos = 0;
+  for (let i = 0; i < at && i < items.length; i++) pos += items[i].text.length;
+  const from = Math.max(0, Math.min(total - budget, Math.floor(pos / step) * step - budget / 4));
+  // Whole parts from the first that starts at `from` or after, until the budget is spent.
+  let lo = 0;
+  let acc = 0;
+  while (lo < items.length - 1 && acc < from) acc += items[lo++].text.length;
+  let hi = lo;
+  let used = items[lo].text.length;
+  while (hi < items.length - 1 && used + items[hi + 1].text.length <= budget) used += items[++hi].text.length;
+  // A piece is never sent without its own parts, however the stretch falls.
+  const start = Math.min(lo, at);
+  return { items: items.slice(start, Math.max(hi, Math.min(items.length - 1, at)) + 1), partial: true };
 }
 
 /* ---------------- asking for a text in pieces ---------------- */
@@ -69,6 +101,8 @@ export function windowItems(items: SimpleItem[], focus = 0): { items: SimpleItem
 /** A piece is about a screenful: big enough to read on from, small enough to arrive quickly. */
 const PIECE_CHARS = 2600;
 const PIECE_PARTS = 12;
+/** What a piece may send in all, code at full length: the server turns away more than 13,500. */
+const PIECE_SEND = 12_000;
 
 /** Parts of the text to rewrite in one call, and where the first of them sits in the text. */
 export type Piece<L extends string = Simpler> = { level: L; items: SimpleItem[]; at: number; tries?: number };
@@ -81,22 +115,26 @@ export function piecesFor<L extends string>(items: SimpleItem[], level: L, have:
   const out: Piece<L>[] = [];
   let cur: SimpleItem[] = [];
   let chars = 0;
+  let sent = 0;
   let at = 0;
   const close = () => {
     if (cur.length) out.push({ level, items: cur, at });
     cur = [];
     chars = 0;
+    sent = 0;
   };
   items.forEach((it, idx) => {
     if (have[it.k] || busy[it.k]) {
       close();
       return;
     }
+    // Code counts short toward the size of a piece (it becomes a sentence or two), but in full toward what is sent.
     const c = it.kind === "code" ? Math.min(it.text.length, 400) : it.text.length;
-    if (cur.length && (chars + c > PIECE_CHARS || cur.length >= PIECE_PARTS)) close();
+    if (cur.length && (chars + c > PIECE_CHARS || sent + it.text.length > PIECE_SEND || cur.length >= PIECE_PARTS)) close();
     if (!cur.length) at = idx;
     cur.push(it);
     chars += c;
+    sent += it.text.length;
   });
   close();
   return out;
@@ -115,6 +153,24 @@ export function nearestPiece(pieces: { at: number; items: unknown[] }[], focus: 
     }
   });
   return best;
+}
+
+/**
+ * How far from the reader a piece may be, in parts, and still be asked for. A
+ * long text (a book, a paper) is rewritten as it is read rather than all at
+ * once, so a reader at its start doesn't spend the day's free reading, or
+ * their own key, on chapters they may never reach. An article fits whole.
+ */
+const AHEAD = 150;
+const BEHIND = 40;
+export function inReach(p: { at: number; items: unknown[] }, focus: number): boolean {
+  return p.at <= focus + AHEAD && p.at + p.items.length - 1 >= focus - BEHIND;
+}
+
+/** The nearest piece within reach of the reader, or -1 when the rest of the text waits for them. */
+export function nextPiece(pieces: { at: number; items: unknown[] }[], focus: number): number {
+  const near = pieces.map((p, i) => ({ p, i })).filter(({ p }) => inReach(p, focus));
+  return near.length ? near[nearestPiece(near.map(({ p }) => p), focus)].i : -1;
 }
 
 /** Reads server-sent events as they stream: feed it text, it hands back each event's JSON. */

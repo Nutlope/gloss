@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useAuth } from "@clerk/nextjs";
 import { KeyRound } from "lucide-react";
 import { LOW_FREE, validateKey } from "@/lib/ask";
 import { BRAND } from "@/lib/brand";
@@ -49,10 +50,7 @@ export function KeyMenu({ side, triggerClass = barBtn }: { side?: "below" | "abo
   const [house, setHouse] = useState<boolean | null>(null);
   const [free, setFree] = useState<Free | null>(null);
 
-  useEffect(() => {
-    try {
-      setKey(localStorage.getItem(STORAGE_KEY) ?? "");
-    } catch {}
+  const refresh = useCallback(() => {
     fetch("/api/key")
       .then((r) => r.json())
       .then((j: { house?: boolean; free?: Free | null }) => {
@@ -60,11 +58,27 @@ export function KeyMenu({ side, triggerClass = barBtn }: { side?: "below" | "abo
         setFree(j.free ?? null);
       })
       .catch(() => setHouse(false));
+  }, []);
+
+  // Asked again when the reader signs in or out, since a signed-in reader gets more free reading.
+  const { isSignedIn } = useAuth();
+  const seen = useRef(isSignedIn);
+  useEffect(() => {
+    if (isSignedIn === undefined) return;
+    if (seen.current !== undefined && seen.current !== isSignedIn) refresh();
+    seen.current = isSignedIn;
+  }, [isSignedIn, refresh]);
+
+  useEffect(() => {
+    try {
+      setKey(localStorage.getItem(STORAGE_KEY) ?? "");
+    } catch {}
+    refresh();
     // Every answer on the shared key reports what is left.
     const onFree = (e: Event) => setFree((f) => (f ? { ...f, left: (e as CustomEvent<number>).detail } : f));
     window.addEventListener("gloss:free", onFree);
     return () => window.removeEventListener("gloss:free", onFree);
-  }, []);
+  }, [refresh]);
 
   const state: KeyState = key ? "own" : house === false || free?.left === 0 ? "out" : free && free.left <= LOW_FREE ? "low" : "free";
   const left = key ? null : house === false ? 0 : free ? free.left : null;

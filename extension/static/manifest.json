@@ -26,7 +26,7 @@
   "options_ui": { "page": "options.html", "open_in_tab": true },
   "content_scripts": [
     {
-      "matches": ["https://www.usegloss.io/*", "https://usegloss.io/*", "http://localhost:3100/*"],
+      "matches": ["https://www.usegloss.io/*", "https://usegloss.io/*"],
       "js": ["site.js"],
       "run_at": "document_start"
     }

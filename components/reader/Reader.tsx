@@ -34,7 +34,7 @@ import { Lightbox } from "./Lightbox";
 import { Dock } from "@/components/ui/Dock";
 import { useFigures } from "./figures";
 import { findTerms, type Simpler } from "@/lib/simple";
-import { loadSimple, partsOf, resume, retryLevel, retryPrimer, setLevel, setWords, stepLevel, useSimple, useSimpleEntry, useTerms } from "@/lib/simplify";
+import { loadSimple, nudge, partsOf, pause, resume, retryLevel, retryPrimer, setLevel, setWords, stepLevel, useSimple, useSimpleEntry, useTerms } from "@/lib/simplify";
 
 export function Reader({ id, initial }: { id: string; initial: Article | null }) {
   const [article, setArticle] = useState<Article | null>(initial);
@@ -245,7 +245,27 @@ function ReaderInner({ article }: { article: Article }) {
     // An anchor counts the words of the version it was made on, so it is marked only where that version shows.
     const version = (blockId: string) => (shown.get(blockId)?.text !== undefined ? level : undefined);
     const textOf = (blockId: string) => shown.get(blockId)?.text ?? ix.texts.get(blockId) ?? "";
-    const place = (a: Anchor, kind: Mark["kind"], id: string, color?: string, note?: boolean) => {
+    // A rewrite can come back worded differently (on another device, or after this one let it go):
+    // an anchor made on one is found again by its words, and left out when they are gone.
+    const fit = (a: Anchor): Anchor | null => {
+      if (!a.view) return a;
+      const si = ix.order.get(a.start.b);
+      const ei = ix.order.get(a.end.b);
+      if (si === undefined || ei === undefined) return null;
+      const parts: string[] = [];
+      for (let i = si; i <= ei; i++) {
+        const t = textOf(article.blocks[i].id);
+        parts.push(t.slice(i === si ? a.start.o : 0, i === ei ? a.end.o : t.length));
+      }
+      const quote = a.quote.trim();
+      if (parts.join("\n\n").trim() === quote) return a;
+      if (a.start.b !== a.end.b || !quote) return null;
+      const at = textOf(a.start.b).indexOf(quote);
+      return at < 0 ? null : { ...a, start: { b: a.start.b, o: at }, end: { b: a.end.b, o: at + quote.length } };
+    };
+    const place = (anchor: Anchor, kind: Mark["kind"], id: string, color?: string, note?: boolean) => {
+      const a = fit(anchor);
+      if (!a) return;
       const si = ix.order.get(a.start.b) ?? 0;
       const ei = ix.order.get(a.end.b) ?? si;
       for (let i = si; i <= ei; i++) {
@@ -333,6 +353,8 @@ function ReaderInner({ article }: { article: Article }) {
       if (id !== currentRef.current) {
         currentRef.current = id;
         setCurrent(id);
+        // A long text is rewritten as it is read: what is now near gets asked for.
+        nudge(articleId);
         if (useStore.getState().focusMode && id) setUI({ cursor: id });
       }
       if (saveT) clearTimeout(saveT);
@@ -398,6 +420,7 @@ function ReaderInner({ article }: { article: Article }) {
       window.history.replaceState(null, "", window.location.pathname);
       requestAnimationFrame(() => setLevel(ix, q, () => currentRef.current));
     } else resume(ix, () => currentRef.current);
+    return () => pause(ix.article.id);
   }, [ix]);
 
   /* ---------------- hard words on hover ---------------- */

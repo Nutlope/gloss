@@ -17,7 +17,13 @@ export type Part = {
   text: string;
 };
 
-export type Found = { title: string; author?: string; parts: Part[] };
+export type Found = {
+  title: string;
+  author?: string;
+  parts: Part[];
+  /** Paragraphs Gloss wrapped because the page sets them apart only with blank lines; `unwrapRuns` takes the wrappers out. */
+  runs?: HTMLElement[];
+};
 
 const TAG = "data-gloss-i";
 /** Elements Readability may hand back as a block of text. */
@@ -181,6 +187,63 @@ function widen(doc: Document, els: HTMLElement[], skip: Element | null): HTMLEle
   return [...new Set([...els, ...extra])].sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
 }
 
+/** One paragraph of a block that sets its paragraphs apart only with blank lines, and the mark on that block. */
+const RUN = "gloss-run";
+const RUNS = "data-gloss-runs";
+
+/**
+ * Some pages set a whole essay in one element, its paragraphs apart only by
+ * blank lines: <p><font>One...<br><br>Two...</font></p> (paulgraham.com, many
+ * older blogs). Each paragraph is wrapped in an element of its own while Gloss
+ * is open, so it is rewritten like any other and nothing is cut short.
+ */
+function splitRuns(el: HTMLElement): HTMLElement[] | null {
+  // Down through wrappers that hold everything: <p><font>...</font></p>.
+  let box: Element = el;
+  for (;;) {
+    const kids = Array.from(box.childNodes).filter((n) => !(n.nodeType === 3 && !(n as Text).data.trim()));
+    const only = kids.length === 1 && kids[0].nodeType === 1 ? (kids[0] as Element) : null;
+    if (only && !only.matches("br, a, code, img")) box = only;
+    else break;
+  }
+  const runs: Node[][] = [[]];
+  let gap: Node[] = [];
+  let brs = 0;
+  for (const n of Array.from(box.childNodes)) {
+    const isBr = n.nodeType === 1 && (n as Element).tagName === "BR";
+    if (isBr || (gap.length && n.nodeType === 3 && !(n as Text).data.trim())) {
+      gap.push(n);
+      if (isBr) brs++;
+      continue;
+    }
+    // Two breaks or more make a blank line: a new paragraph. A single one stays inside the paragraph.
+    if (brs >= 2) runs.push([]);
+    else runs[runs.length - 1].push(...gap);
+    gap = [];
+    brs = 0;
+    runs[runs.length - 1].push(n);
+  }
+  const real = runs.filter((r) => clean(r.map((n) => n.textContent ?? "").join(" ")).length >= 2);
+  if (real.length < 2) return null;
+  box.setAttribute(RUNS, "");
+  return real.map((nodes) => {
+    const w = document.createElement(RUN);
+    nodes[0].parentNode!.insertBefore(w, nodes[0]);
+    w.append(...nodes);
+    return w;
+  });
+}
+
+/** Takes out the wrappers `findArticle` put around blank-line paragraphs: the page's own nodes, exactly where they were. */
+export function unwrapRuns(found: Found) {
+  for (const w of found.runs ?? []) {
+    const box = w.parentElement;
+    if (w.isConnected) w.replaceWith(...Array.from(w.childNodes));
+    box?.removeAttribute(RUNS);
+  }
+  found.runs = [];
+}
+
 export function findArticle(doc: Document, skip: Element | null): Found | null {
   const r = byReadability(doc, skip);
   let els = r.els;
@@ -201,13 +264,22 @@ export function findArticle(doc: Document, skip: Element | null): Found | null {
   });
   if (!leaves.length) return null;
 
+  const runs: HTMLElement[] = [];
+  const blocks = leaves.flatMap((el) => {
+    if (!/^(P|BLOCKQUOTE|DD)$/.test(el.tagName)) return [el];
+    const split = splitRuns(el);
+    if (!split) return [el];
+    runs.push(...split);
+    return split;
+  });
+
   let n = 0;
   let h = 0;
-  const parts: Part[] = leaves.map((el) => {
+  const parts: Part[] = blocks.map((el) => {
     const kind = kindOf(el);
     const text = kind === "code" ? (el.textContent ?? "").replace(/\n{3,}/g, "\n\n").trim().slice(0, 12_000) : readText(el).slice(0, 12_000);
     return { k: kind === "h" ? `§${++h}` : `¶${++n}`, kind, el, text };
   });
   const title = clean(r.title || doc.querySelector("h1")?.textContent || doc.title || location.hostname);
-  return { title: title.slice(0, 300), author: r.author ? clean(r.author).slice(0, 160) : undefined, parts };
+  return { title: title.slice(0, 300), author: r.author ? clean(r.author).slice(0, 160) : undefined, parts, runs };
 }

@@ -70,6 +70,32 @@ export async function checkFreeUser(userId: string, burst = 60): Promise<FreeSta
   return check({ subject: `free:user:${userId}`, limit: FREE_USD.user, signedIn: true }, burst);
 }
 
+/**
+ * Requests on the shared key still running, per reader. A cost lands only when its request ends,
+ * so many started at once could spend far past the allowance before the first one is counted.
+ * Per instance, like the burst guard; the clients never run more than a few at a time.
+ */
+const running = new Map<string, number>();
+const MAX_RUNNING = 8;
+
+/**
+ * Counts a request on the shared key as running until the returned function is
+ * called (once is enough; more are ignored). Null when this reader already has
+ * as many running as they may: the route answers as for a burst.
+ */
+export function holdFree(subject: string): (() => void) | null {
+  if ((running.get(subject) ?? 0) >= MAX_RUNNING) return null;
+  running.set(subject, (running.get(subject) ?? 0) + 1);
+  let held = true;
+  return () => {
+    if (!held) return;
+    held = false;
+    const n = (running.get(subject) ?? 1) - 1;
+    if (n > 0) running.set(subject, n);
+    else running.delete(subject);
+  };
+}
+
 async function check(w: { subject: string; limit: number; signedIn: boolean }, burst: number): Promise<FreeState> {
   // A burst guard, so a script cannot fire many requests before their costs land. Each limit
   // counts on its own: a text being rewritten in many small pieces must not use up the

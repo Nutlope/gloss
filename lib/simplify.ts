@@ -7,7 +7,7 @@ import { isHeading, type Block } from "./article";
 import type { DocIndex } from "./doc";
 import { morph, prefersReduced } from "./morph";
 import { readApiKey } from "./ask";
-import { eventReader, nearestPiece, nextLevel, piecesFor, windowItems, type Level, type Piece, type Primer, type SimpleDoc, type SimpleEvent, type SimpleItem, type Simpler } from "./simple";
+import { eventReader, nextLevel, nextPiece, piecesFor, windowFor, windowItems, type Level, type Piece, type Primer, type SimpleDoc, type SimpleEvent, type SimpleItem, type Simpler } from "./simple";
 
 /**
  * Explain it simply, in the reader. One entry per text: the level it is shown
@@ -50,6 +50,8 @@ const PREFIX = "gloss:simple:";
 const INDEX = "gloss:simple-index";
 const WORDS = "gloss:simple-words";
 const KEEP = 24;
+/** Characters all kept rewrites may take together: well under what any browser allows, leaving room for notes and highlights. */
+const BUDGET = 1_500_000;
 
 let wordsRead = false;
 function readWords() {
@@ -97,11 +99,27 @@ function save(id: string) {
       if (!e) return;
       try {
         const primerData = e.primer?.status === "ready" ? e.primer.data : undefined;
-        localStorage.setItem(PREFIX + id, JSON.stringify({ level: e.level, last: e.last, text: e.text, primerData }));
-        // The most recent texts stay; older rewrites make room.
-        const index = [id, ...(JSON.parse(localStorage.getItem(INDEX) ?? "[]") as string[]).filter((x) => x !== id)];
-        for (const old of index.slice(KEEP)) localStorage.removeItem(PREFIX + old);
-        localStorage.setItem(INDEX, JSON.stringify(index.slice(0, KEEP)));
+        let body = JSON.stringify({ level: e.level, last: e.last, text: e.text, primerData });
+        // A text too long to keep whole keeps its level and opening; its rewrites are asked again next time.
+        if (body.length > BUDGET / 2) body = JSON.stringify({ level: e.level, last: e.last, primerData });
+        // The most recent texts stay; older rewrites make room, by count and by size, before this one is written.
+        const before = JSON.parse(localStorage.getItem(INDEX) ?? "[]") as (string | [string, number])[];
+        const others = before.map((x): [string, number] => (typeof x === "string" ? [x, localStorage.getItem(PREFIX + x)?.length ?? 0] : x)).filter(([x]) => x !== id);
+        const keep: [string, number][] = [[id, body.length]];
+        let used = body.length;
+        for (const [x, n] of others) {
+          if (keep.length < KEEP && used + n <= BUDGET) {
+            keep.push([x, n]);
+            used += n;
+          } else localStorage.removeItem(PREFIX + x);
+        }
+        localStorage.setItem(INDEX, JSON.stringify(keep));
+        try {
+          localStorage.setItem(PREFIX + id, body);
+        } catch {
+          // Still no room (the reader's own things fill it): this text's rewrites are the ones let go.
+          localStorage.removeItem(PREFIX + id);
+        }
       } catch {}
     }, 500)
   );
@@ -156,16 +174,30 @@ export async function ensurePrimer(ix: DocIndex) {
   try {
     const apiKey = readApiKey();
     const w = windowItems(doc.items, 0);
-    const res = await fetch("/api/simple", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ apiKey: apiKey || undefined, doc: { ...doc, items: w.items, partial: w.partial } }),
-    });
-    freeLeft(res);
-    const j = (await res.json()) as { primer?: Primer; error?: string; code?: string; reason?: string };
-    patch(id, (x) => ({ ...x, primer: j.primer ? { status: "ready", data: j.primer } : { status: "error", error: j.error ?? "Could not explain this text.", needKey: j.code === "need_key", why: keyWhy(j) } }));
-  } catch (err) {
-    patch(id, (x) => ({ ...x, primer: { status: "error", error: `Connection lost: ${String(err)}` } }));
+    for (let tries = 0; ; tries++) {
+      const res = await fetch("/api/simple", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ apiKey: apiKey || undefined, doc: { ...doc, items: w.items, partial: w.partial } }),
+      });
+      freeLeft(res);
+      let j: { primer?: Primer; error?: string; code?: string; reason?: string; busy?: boolean } = {};
+      try {
+        j = await res.json();
+      } catch {
+        // Not JSON: a timeout or an error page on the way.
+        j = { error: busyText(res.status) };
+      }
+      // Together, or Gloss's own limit, asked to slow down: wait a little and ask again, twice at most.
+      if ((j.busy || (res.status === 429 && j.code !== "need_key")) && tries < 2) {
+        await new Promise((r) => setTimeout(r, 4000 * (tries + 1)));
+        continue;
+      }
+      patch(id, (x) => ({ ...x, primer: j.primer ? { status: "ready", data: j.primer } : { status: "error", error: j.error ?? "Could not explain this text.", needKey: j.code === "need_key", why: keyWhy(j) } }));
+      break;
+    }
+  } catch {
+    patch(id, (x) => ({ ...x, primer: { status: "error", error: LOST } }));
   } finally {
     primers.delete(id);
   }
@@ -181,7 +213,7 @@ export function retryPrimer(ix: DocIndex) {
 /** A piece is a run of neighbouring parts, small enough to come back in a few seconds. */
 const PARALLEL = 3;
 
-type Queue = { pieces: Piece<Simpler>[]; running: number; focus: () => number; stopped?: boolean; restUntil?: number };
+type Queue = { ix: DocIndex; pieces: Piece<Simpler>[]; running: number; focus: () => number; stopped?: boolean; restUntil?: number };
 
 /** How long the queue rests when the server says it is getting requests too fast: longer each time, past its one-minute window. */
 const restMs = (tries: number) => Math.min(20_000, 5000 * 2 ** tries);
@@ -198,11 +230,18 @@ export function ensureLevel(ix: DocIndex, level: Simpler, focus: () => string | 
   const e = load(id);
   const { doc, keyOf } = partsOf(ix);
   const index = new Map(doc.items.map((it, i) => [it.k, i]));
+  // The reader's place as a part: the block they are on, or the nearest one above it that is sent (a picture is not).
   const focusIndex = () => {
     const b = focus();
-    return (b && index.get(keyOf.get(b) ?? "")) || 0;
+    if (!b) return 0;
+    for (let i = ix.order.get(b) ?? 0; i >= 0; i--) {
+      const at = index.get(keyOf.get(ix.article.blocks[i]?.id ?? "") ?? "");
+      if (at !== undefined) return at;
+    }
+    return 0;
   };
-  const q = queues.get(id) ?? { pieces: [], running: 0, focus: focusIndex };
+  const q = queues.get(id) ?? { ix, pieces: [], running: 0, focus: focusIndex };
+  q.ix = ix;
   q.focus = focusIndex;
   q.stopped = false;
   queues.set(id, q);
@@ -225,7 +264,10 @@ function pump(ix: DocIndex) {
     return;
   }
   while (q.running < PARALLEL && q.pieces.length) {
-    const [piece] = q.pieces.splice(nearestPiece(q.pieces, q.focus()), 1);
+    // The rest of a long text waits until the reader comes nearer (`nudge`).
+    const i = nextPiece(q.pieces, q.focus());
+    if (i < 0) break;
+    const [piece] = q.pieces.splice(i, 1);
     q.running++;
     void runPiece(ix, piece).finally(() => {
       q.running--;
@@ -242,7 +284,7 @@ async function runPiece(ix: DocIndex, piece: Piece<Simpler>) {
   const e = useSimple.getState().by[id];
   const prev = doc.items.slice(Math.max(0, piece.at - 2), piece.at).filter((it) => e?.text[piece.level][it.k]);
   const primer = e?.primer?.status === "ready" ? { gist: e.primer.data.gist, five: e.primer.data.five } : undefined;
-  const w = windowItems(doc.items, piece.at);
+  const w = windowFor(doc.items, piece.at);
   const ctrl = new AbortController();
   const tag = `${id}:${piece.level}:${keys[0]}`;
   inflight.set(tag, ctrl);
@@ -279,13 +321,14 @@ async function runPiece(ix: DocIndex, piece: Piece<Simpler>) {
       const q = queues.get(id);
       if (code !== "need_key" && q && (piece.tries ?? 0) < MAX_TRIES) {
         q.restUntil = Math.max(q.restUntil ?? 0, Date.now() + restMs(piece.tries ?? 0));
-        q.pieces.push({ ...piece, tries: (piece.tries ?? 0) + 1 });
+        // Only while the reader is still on this level; otherwise it comes back when they are.
+        if (useSimple.getState().by[id]?.level === piece.level) q.pieces.push({ ...piece, tries: (piece.tries ?? 0) + 1 });
         requeued = true;
         return;
       }
     }
     if (!res.ok || !res.body) {
-      let error = `Request failed (${res.status}).`;
+      let error = busyText(res.status);
       let needKey = false;
       let why: KeyWhy | undefined;
       try {
@@ -299,24 +342,38 @@ async function runPiece(ix: DocIndex, piece: Piece<Simpler>) {
     }
     const reader = res.body.getReader();
     const dec = new TextDecoder();
+    let busy = false;
     const read = eventReader<SimpleEvent>((ev) => {
       if (ev.type === "item") {
         got.add(ev.k);
         arrive(ix, piece.level, ev.k, ev.text);
-      } else if (ev.type === "error") fail(ix, piece.level, ev.text, false);
+      } else if (ev.type === "error") {
+        // Together asked to slow down before writing anything: rest and ask again, as for Gloss's own limit.
+        if (ev.busy && !got.size && (piece.tries ?? 0) < MAX_TRIES) busy = true;
+        else fail(ix, piece.level, ev.text, false);
+      }
     });
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
       read(dec.decode(value, { stream: true }));
     }
-  } catch (err) {
-    if (!ctrl.signal.aborted) fail(ix, piece.level, `Connection lost: ${String(err)}`, false);
+    if (busy) {
+      const q = queues.get(id);
+      if (q) {
+        q.restUntil = Math.max(q.restUntil ?? 0, Date.now() + restMs(piece.tries ?? 0));
+        if (useSimple.getState().by[id]?.level === piece.level) q.pieces.push({ ...piece, tries: (piece.tries ?? 0) + 1 });
+      }
+      requeued = true;
+    }
+  } catch {
+    if (!ctrl.signal.aborted) fail(ix, piece.level, LOST, false);
   } finally {
     inflight.delete(tag);
     clear();
     const missed = piece.items.filter((it) => !got.has(it.k));
-    if (requeued || !missed.length || ctrl.signal.aborted || useSimple.getState().by[id]?.error) return;
+    const now = useSimple.getState().by[id];
+    if (requeued || !missed.length || ctrl.signal.aborted || now?.error?.level === piece.level || now?.level !== piece.level) return;
     if (missed.length < piece.items.length) {
       // Parts the model skipped go back in the queue as a piece of their own.
       queues.get(id)?.pieces.push({ level: piece.level, items: missed, at: doc.items.findIndex((it) => it.k === missed[0].k) });
@@ -329,6 +386,10 @@ async function runPiece(ix: DocIndex, piece: Piece<Simpler>) {
     }
   }
 }
+
+const LOST = "The connection dropped before Gloss finished. Try again.";
+/** What a reader is told when a reply is not the JSON Gloss sends: a timeout or an error page on the way. */
+const busyText = (status: number) => (status === 504 || status === 408 ? "That took too long. Try again." : `Gloss couldn't finish that just now (${status}). Try again.`);
 
 function fail(ix: DocIndex, level: Simpler, text: string, needKey: boolean, why?: KeyWhy) {
   const id = ix.article.id;
@@ -418,6 +479,9 @@ export function setLevel(ix: DocIndex, level: Level, focus: () => string | null)
   const id = ix.article.id;
   const e = load(id);
   if (e.level === level) return;
+  // Pieces still waiting for the level the reader left are dropped: they come back if the reader does.
+  const q = queues.get(id);
+  if (q) q.pieces = q.pieces.filter((p) => p.level === level);
   const changed = ix.article.blocks.filter((b) => shownText(e, ix, b.id, e.level) !== shownText(e, ix, b.id, level)).map((b) => b.id);
   withMorph(ix, changed, () => patch(id, (x) => ({ ...x, level, last: level === "original" ? x.last : level })));
   if (level !== "original") {
@@ -440,6 +504,23 @@ export function resume(ix: DocIndex, focus: () => string | null) {
     void ensurePrimer(ix);
     ensureLevel(ix, e.level, focus);
   }
+}
+
+/** The reader moved through the text: ask for what is now within reach. */
+export function nudge(id: string) {
+  const q = queues.get(id);
+  if (q && !q.stopped && q.pieces.length && q.running < PARALLEL) pump(q.ix);
+}
+
+/**
+ * The reader left the text: nothing more is asked for it. Requests already
+ * running finish (a few seconds at most) so what they bring is kept.
+ */
+export function pause(id: string) {
+  const q = queues.get(id);
+  if (!q) return;
+  q.stopped = true;
+  q.pieces = [];
 }
 
 /** Retry after an error (a key added, a connection back). */

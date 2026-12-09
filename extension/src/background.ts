@@ -71,6 +71,9 @@ chrome.runtime.onMessage.addListener((msg: ToBackground, _sender, reply) => {
   } else if (msg.type === "saveKey") {
     void saveKey(msg.key).then(reply);
     return true;
+  } else if (msg.type === "shortcut") {
+    void shortcut().then(reply);
+    return true;
   }
   return false;
 });
@@ -109,7 +112,8 @@ async function saveKey(key: string): Promise<{ ok: boolean; error?: string }> {
   const { server } = await getSettings();
   try {
     const res = await fetch(`${server}/api/key`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ apiKey: k }), signal: AbortSignal.timeout(12_000) });
-    const j = (await res.json()) as { ok?: boolean };
+    const j = (await res.json()) as { ok?: boolean; busy?: boolean };
+    if (j.busy) return { ok: false, error: "That's a few tries in a row. Wait a minute, then try again." };
     if (!j.ok) return { ok: false, error: "Together didn't accept that key. Check it and try again." };
   } catch {
     return { ok: false, error: `Couldn't reach ${new URL(server).host} to check the key. Try again in a moment.` };

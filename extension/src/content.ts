@@ -9,13 +9,13 @@
  */
 
 import { morph, prefersReduced, type Morphing } from "../../lib/morph";
-import { eventReader, findTerms, nearestPiece, nextLevel, piecesFor, windowItems, type Level, type Piece, type Primer, type SimpleEvent, type Simpler } from "../../lib/simple";
+import { eventReader, findTerms, inReach, nextLevel, nextPiece, piecesFor, windowFor, windowItems, type Level, type Piece, type Primer, type SimpleEvent, type Simpler } from "../../lib/simple";
 import type { Source, StreamEvent } from "../../lib/models";
-import { findArticle, type Found, type Part } from "./content/article";
+import { findArticle, unwrapRuns, type Found, type Part } from "./content/article";
 import { freeListeners, post, postJson, problem } from "./content/api";
 import { fontsCss, pageCss, PEN } from "./content/styles";
 import { Ui, type AnswerView, type PanelState, type PrimerView, type Trouble } from "./content/ui";
-import { getSettings, type Free, type Settings, type ToContent, type ToBackground } from "./shared";
+import { getPageSettings, type Free, type PageSettings, type ToContent, type ToBackground } from "./shared";
 
 /** How a part of the page shows right now. */
 type View = {
@@ -69,7 +69,9 @@ function prettyKeys(s: string): string {
 class Gloss {
   private active = false;
   private href = location.href;
-  private settings: Settings | null = null;
+  /** The opening parts' words as they were found, to tell when a single-page site has put another page in their place. */
+  private snap: string[] = [];
+  private settings: PageSettings | null = null;
   private found: Found | null = null;
   private level: Level = "original";
   private last: Simpler = "plain";
@@ -142,10 +144,10 @@ class Gloss {
     // A key saved in the key window: pick up where Gloss stopped, without a click.
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area !== "local" || !("apiKey" in changes)) return;
-      const key = typeof changes.apiKey.newValue === "string" ? changes.apiKey.newValue : "";
-      if (this.settings) this.settings.apiKey = key;
+      // Only whether there is one now: the key itself stays with the service worker.
+      const added = Boolean(changes.apiKey.newValue);
       void this.loadCredit();
-      if (key) this.recover();
+      if (added) this.recover();
     });
   }
 
@@ -177,6 +179,7 @@ class Gloss {
 
   async toggle(shortcut?: string) {
     if (shortcut !== undefined) this.shortcut = prettyKeys(shortcut);
+    if (this.active && !this.samePage()) this.reset();
     if (!this.active) {
       await this.open();
       if (this.found) this.setLevel(this.last);
@@ -187,12 +190,12 @@ class Gloss {
   }
 
   private async open() {
-    if (this.href !== location.href) this.reset();
-    this.settings = await getSettings();
+    if (!this.samePage()) this.reset();
+    this.settings = await getPageSettings();
     void this.loadCredit();
     this.last = this.settings.level;
     this.words = this.settings.words;
-    if (!this.found) this.found = findArticle(document, this.ui.host);
+    if (!this.found) this.find();
     const column = this.columnRect();
     this.theme = pageTheme(this.found?.parts[Math.min(2, (this.found?.parts.length ?? 1) - 1)]?.el ?? document.body);
     this.injectStyle();
@@ -212,19 +215,72 @@ class Gloss {
   close() {
     if (!this.active) return;
     this.active = false;
+    clearTimeout(this.navTimer);
     this.listen(false);
     for (const stop of this.stops) stop();
     this.stops.clear();
     this.queue = [];
     this.running = 0;
     this.pending = { plain: {}, five: {} };
+    // A summary stopped halfway is asked for again on the next open, not left loading.
+    if (this.primer.status === "loading") this.primer = { status: "idle" };
     this.answerStop?.();
     for (const [k, v] of this.views) this.restore(k, v);
     this.views.clear();
+    // Paragraphs Gloss had to wrap go back to the page's own markup; the next open finds them again.
+    if (this.found?.runs?.length) {
+      unwrapRuns(this.found);
+      this.found = null;
+    }
     this.level = "original";
     this.ui.unmount();
     this.style?.remove();
     this.style = null;
+  }
+
+  /**
+   * Whether the article Gloss found is still the page's. A single-page site can
+   * move to another page without loading one: new words in the same paragraphs,
+   * or new paragraphs in their place. A site that only changes its address as
+   * the reader scrolls keeps them, and so does a jump to a heading (#part).
+   */
+  private samePage(): boolean {
+    const parts = this.found?.parts.slice(0, 12) ?? [];
+    if (this.href.replace(/#.*$/, "") === location.href.replace(/#.*$/, "") && (!parts.length || parts[0].el.isConnected)) return true;
+    if (!parts.length) return false;
+    const changed = parts.filter((p, i) => !p.el.isConnected || (p.el.textContent ?? "") !== this.snap[i]).length;
+    return changed <= parts.length / 2;
+  }
+
+  /** The address changed while open: once the site has drawn its new page (some take a while), close if the article is gone. */
+  private onNav = () => {
+    clearTimeout(this.navTimer);
+    const check = (later: number[]) => {
+      if (!this.active) return;
+      if (!this.samePage()) return this.reset();
+      if (later.length) this.navTimer = window.setTimeout(() => check(later.slice(1)), later[0]);
+    };
+    this.navTimer = window.setTimeout(() => check([1900, 4000]), 600);
+  };
+  private navTimer = 0;
+  private pumpFrame = 0;
+
+  /**
+   * Finds the article. Found again after a close (wrapped paragraphs are given
+   * back each time), its parts may have changed, and the rewrites kept for the
+   * old ones would land on the wrong paragraphs: they are kept only if the
+   * parts read exactly as before.
+   */
+  private find() {
+    this.found = findArticle(document, this.ui.host);
+    this.snap = this.found?.parts.slice(0, 12).map((p) => p.el.textContent ?? "") ?? [];
+    if (this.cacheKey && (!this.found || hash(this.found.parts.map((p) => p.text).join("\n")) !== this.cacheSig)) {
+      this.texts = { plain: {}, five: {} };
+      this.primer = { status: "idle" };
+      this.primerData = null;
+      this.error = null;
+      this.cacheKey = "";
+    }
   }
 
   /** A new page in the same tab (a single-page site moved on): start over. */
@@ -271,6 +327,8 @@ class Gloss {
     if (!this.found) return;
     const from = this.level;
     this.level = l;
+    // Pieces still waiting for the level the reader left are dropped: they come back if the reader does.
+    this.queue = this.queue.filter((p) => p.level === l);
     if (l !== "original") {
       this.last = l;
       void chrome.storage.local.set({ level: l });
@@ -309,19 +367,30 @@ class Gloss {
     return this.found!.parts.map((p) => ({ k: p.k, kind: p.kind, text: p.text }));
   }
 
-  private docAround(at: number) {
-    const w = windowItems(this.items(), at);
+  /** The page as sent: the window around a piece for a rewrite, or the opening for the summary. */
+  private docAround(at: number, summary = false) {
+    const w = summary ? windowItems(this.items(), 0) : windowFor(this.items(), at);
     return { title: this.found!.title, author: this.found!.author, items: w.items, partial: w.partial };
   }
 
-  private ensurePrimer(again = false) {
+  private ensurePrimer(again = false, tries = 0) {
     if (!this.found || (!again && this.primer.status !== "idle")) return;
     this.primer = { status: "loading" };
-    const { done, stop } = postJson<{ primer?: Primer; error?: string }>("/api/simple", { doc: this.docAround(0) });
+    const { done, stop } = postJson<{ primer?: Primer; error?: string; busy?: boolean; code?: string }>("/api/simple", { doc: this.docAround(0, true) });
     this.stops.add(stop);
     void done.then((r) => {
       this.stops.delete(stop);
       if (!this.active) return;
+      // Together, or Gloss's own limit, asked to slow down: wait a little and ask again, twice at most.
+      if ((r.data?.busy || (r.status === 429 && r.data?.code !== "need_key")) && tries < 2) {
+        const wait = window.setTimeout(() => {
+          this.stops.delete(cancel);
+          if (this.active && this.primer.status === "loading") this.ensurePrimer(true, tries + 1);
+        }, 4000 * (tries + 1));
+        const cancel = () => clearTimeout(wait);
+        this.stops.add(cancel);
+        return;
+      }
       if (r.ok && r.data?.primer) {
         this.primerData = r.data.primer;
         this.primer = { status: "ready", ...r.data.primer };
@@ -362,7 +431,10 @@ class Gloss {
       return;
     }
     while (!this.stopped && this.running < PARALLEL && this.queue.length) {
-      const [piece] = this.queue.splice(nearestPiece(this.queue, this.focusIndex()), 1);
+      // The rest of a long page waits until the reader scrolls nearer.
+      const i = nextPiece(this.queue, this.focusIndex());
+      if (i < 0) break;
+      const [piece] = this.queue.splice(i, 1);
       this.running++;
       this.run(piece);
     }
@@ -381,11 +453,16 @@ class Gloss {
     let status = 0;
     let ok = false;
     let raw = "";
+    let busy = false;
     const read = eventReader<SimpleEvent>((ev) => {
       if (ev.type === "item") {
         got.add(ev.k);
         this.arrive(piece.level, ev.k, ev.text);
-      } else if (ev.type === "error") this.fail(piece.level, { text: ev.text, needKey: false, signIn: false });
+      } else if (ev.type === "error") {
+        // Together asked to slow down before writing anything: rest and ask again, as for Gloss's own limit.
+        if (ev.busy && !got.size && (piece.tries ?? 0) < 6) busy = true;
+        else this.fail(piece.level, { text: ev.text, needKey: false, signIn: false });
+      }
     });
     const finish = () => {
       this.stops.delete(stop);
@@ -402,13 +479,20 @@ class Gloss {
         if (status === 429 && !t.needKey && (piece.tries ?? 0) < 6) {
           // Longer each time, past the server's one-minute window: 5, 10, then 20 seconds.
           this.restUntil = Math.max(this.restUntil, Date.now() + Math.min(20_000, 5000 * 2 ** (piece.tries ?? 0)));
-          this.queue.push({ ...piece, tries: (piece.tries ?? 0) + 1 });
+          if (this.level === piece.level) this.queue.push({ ...piece, tries: (piece.tries ?? 0) + 1 });
         } else this.fail(piece.level, t);
+      } else if (busy) {
+        this.restUntil = Math.max(this.restUntil, Date.now() + Math.min(20_000, 5000 * 2 ** (piece.tries ?? 0)));
+        if (this.level === piece.level) this.queue.push({ ...piece, tries: (piece.tries ?? 0) + 1 });
       } else {
-        // Parts the model skipped go back in the queue once.
         const missed = piece.items.filter((it) => !got.has(it.k));
-        if (missed.length && missed.length < piece.items.length && !piece.retried) {
-          this.queue.push({ level: piece.level, items: missed, at: parts.findIndex((p) => p.k === missed[0].k), retried: true });
+        if (missed.length && this.error?.level !== piece.level && this.level === piece.level) {
+          // Parts the model skipped go back in the queue as a piece of their own.
+          if (missed.length < piece.items.length) this.queue.push({ level: piece.level, items: missed, at: parts.findIndex((p) => p.k === missed[0].k) });
+          // Nothing came back at all: ask once more before saying so.
+          else if (!piece.retried) this.queue.push({ ...piece, retried: true });
+          // Still nothing: say so, or those paragraphs would show as rewriting forever.
+          else this.fail(piece.level, { text: "Part of the page came back without a rewrite.", needKey: false, signIn: false });
         }
       }
       this.paintReading();
@@ -649,7 +733,8 @@ class Gloss {
     let progress: PanelState["progress"] = null;
     if (lv !== "original" && parts.length) {
       const done = parts.filter((p) => this.texts[lv][p.k]).length;
-      const busy = this.running > 0 || this.queue.length > 0;
+      const focus = this.focusIndex();
+      const busy = this.running > 0 || this.queue.some((p) => inReach(p, focus));
       progress = busy ? { done, total: parts.length } : null;
     }
     this.ui.render({
@@ -708,6 +793,9 @@ class Gloss {
       [window, "scroll", this.onScroll, { passive: true, capture: true }],
       [window, "wheel", this.onWheel as EventListener, { passive: true }],
     ];
+    // A single-page site moving to another page (pushState) changes the current entry without a load.
+    const nav = (window as unknown as { navigation?: EventTarget }).navigation;
+    if (nav) pairs.push([nav, "currententrychange", this.onNav, false]);
     for (const [target, type, fn, opts] of pairs) {
       if (on) target.addEventListener(type, fn, opts);
       else target.removeEventListener(type, fn, opts);
@@ -732,7 +820,7 @@ class Gloss {
   };
 
   private onClick = (e: MouseEvent) => {
-    if (this.ui.owns(e)) return;
+    if (!e.isTrusted || this.ui.owns(e)) return;
     const t = (e.target as Element | null)?.closest?.("gloss-term") as HTMLElement | null;
     // A hard word inside a link still follows the link; elsewhere a click opens its card (touch screens).
     if (t && !t.closest("a")) this.openTerm(t);
@@ -769,12 +857,12 @@ class Gloss {
   }
 
   private onUp = (e: Event) => {
-    if (this.ui.owns(e)) return;
+    if (!e.isTrusted || this.ui.owns(e)) return;
     setTimeout(() => this.checkSelection(), 0);
   };
 
   private onKeyUp = (e: KeyboardEvent) => {
-    if (e.shiftKey && !this.ui.owns(e)) this.checkSelection();
+    if (e.isTrusted && e.shiftKey && !this.ui.owns(e)) this.checkSelection();
   };
 
   private onSelectionChange = () => {
@@ -787,8 +875,12 @@ class Gloss {
     if (this.termAt) this.closeTerm();
     if (this.ui.lensOpen) this.checkSelection();
 
-    // The reader moved: what is now on screen is asked for first.
-    if (this.level !== "original") this.pump();
+    // The reader moved: what is now on screen is asked for first, once a frame at most.
+    if (this.level !== "original" && this.queue.length && !this.pumpFrame)
+      this.pumpFrame = requestAnimationFrame(() => {
+        this.pumpFrame = 0;
+        this.pump();
+      });
   };
 
   /**
@@ -808,6 +900,7 @@ class Gloss {
   }
 
   private onKey = (e: KeyboardEvent) => {
+    if (!e.isTrusted) return;
     if (!this.ui.owns(e) && /^(PageDown|PageUp|ArrowDown|ArrowUp| |Space)$/.test(e.key) && !(e.target as Element | null)?.closest?.("input, textarea, [contenteditable]")) this.read(e.key.startsWith("Page") || e.key === " " ? 600 : 120);
     if (e.key !== "Escape" || this.ui.owns(e)) return;
     if (this.ui.answerOpen) this.closeAnswer();
@@ -877,8 +970,8 @@ class Gloss {
   async ask(action: "explain" | "simplify" | "define" | "ask", quote: string, rect: DOMRect | null, node: Node | null) {
     this.ui.hideLens();
     this.answerStop?.();
-    if (!this.settings) this.settings = await getSettings();
-    if (!this.found) this.found = findArticle(document, this.ui.host);
+    if (!this.settings) this.settings = await getPageSettings();
+    if (!this.found) this.find();
     if (!this.style) {
       this.theme = pageTheme(node instanceof Element ? node : node?.parentElement ?? document.body);
       this.injectStyle();
@@ -994,6 +1087,13 @@ class Gloss {
     if (!this.active) {
       this.listen(false);
       this.ui.unmount();
+      // An answer opened without the panel leaves nothing behind either.
+      if (this.found?.runs?.length) {
+        unwrapRuns(this.found);
+        this.found = null;
+      }
+      this.style?.remove();
+      this.style = null;
     }
   }
 
@@ -1034,9 +1134,17 @@ class Gloss {
       try {
         const { pages = [] } = (await chrome.storage.local.get("pages")) as { pages?: string[] };
         const list = [this.cacheKey, ...pages.filter((k) => k !== this.cacheKey)];
+        // Older pages make room first, so a full store never stops this one being kept.
         const drop = list.splice(CACHE_PAGES);
-        await chrome.storage.local.set({ [this.cacheKey]: entry, pages: list });
         if (drop.length) await chrome.storage.local.remove(drop);
+        try {
+          await chrome.storage.local.set({ [this.cacheKey]: entry, pages: list });
+        } catch {
+          // Still full: let the older half go and try once more.
+          const older = list.splice(Math.max(1, Math.ceil(list.length / 2)));
+          await chrome.storage.local.remove(older);
+          await chrome.storage.local.set({ [this.cacheKey]: entry, pages: list });
+        }
       } catch {}
     }, 800);
   }

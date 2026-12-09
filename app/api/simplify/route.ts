@@ -1,7 +1,7 @@
 import { rewriteTask, simpleSystem } from "@/lib/simple-prompts";
 import { itemParser, validDoc } from "@/lib/simple-server";
 import { DEFAULT_MODEL, streamChat } from "@/lib/together";
-import { chargeFree, checkFree, estimateUsd, needKey } from "@/lib/quota";
+import { chargeFree, checkFree, estimateUsd, holdFree, needKey } from "@/lib/quota";
 import { MODELS, type Usage } from "@/lib/models";
 import { tidyRewrite, type Primer, type SimpleDoc, type SimpleEvent, type Simpler } from "@/lib/simple";
 
@@ -51,7 +51,8 @@ export async function POST(req: Request) {
     if (!free.ok) return needKey(free);
   }
 
-  const primer = body.primer && typeof body.primer.gist === "string" ? { gist: tidyRewrite(body.primer.gist), five: tidyRewrite(String(body.primer.five ?? "")) } : undefined;
+  // The summary only steers the tone: a few sentences, never a way to send a long prompt on the shared key.
+  const primer = body.primer && typeof body.primer.gist === "string" ? { gist: tidyRewrite(body.primer.gist.slice(0, 1500)), five: tidyRewrite(String(body.primer.five ?? "").slice(0, 1500)) } : undefined;
   const before = (Array.isArray(body.before) ? body.before : [])
     .filter((b) => b && typeof b.k === "string" && typeof b.text === "string")
     .slice(-2)
@@ -64,9 +65,13 @@ export async function POST(req: Request) {
   const encoder = new TextEncoder();
   const send = (e: SimpleEvent) => encoder.encode(`data: ${JSON.stringify(e)}\n\n`);
 
+  const release = free ? holdFree(free.subject) : () => {};
+  if (!release) return needKey({ ...free!, ok: false, reason: "burst" });
   const stream = new ReadableStream({
     async start(controller) {
       let usage: Usage | null = null;
+      // Together turned the request away (429, 503) before reading anything: nothing to charge.
+      let busy = false;
       const parser = itemParser(wanted, (k, text) => controller.enqueue(send({ type: "item", k, text })));
       try {
         for await (const ev of streamChat({
@@ -82,7 +87,10 @@ export async function POST(req: Request) {
         })) {
           if (ev.type === "content") parser.push(ev.text);
           else if (ev.type === "usage") usage = ev.usage;
-          else if (ev.type === "error") controller.enqueue(send({ type: "error", text: ev.text }));
+          else if (ev.type === "error") {
+            busy ||= Boolean(ev.busy);
+            controller.enqueue(send({ type: "error", text: ev.text, ...(ev.busy ? { busy: true } : {}) }));
+          }
         }
         parser.end();
         if (usage) controller.enqueue(send({ type: "usage", usage }));
@@ -90,10 +98,17 @@ export async function POST(req: Request) {
       } catch (e) {
         if (!req.signal.aborted) controller.enqueue(send({ type: "error", text: `Stream failed: ${String(e)}` }));
       } finally {
-        controller.close();
-        if (free) {
-          const chars = doc.items.reduce((a, it) => a + it.text.length, 0);
-          await chargeFree(free.subject, (usage as Usage | null)?.costUsd ?? estimateUsd(chars, MODELS[DEFAULT_MODEL].inPerM));
+        // Charged before closing: when the reader has gone, closing throws and nothing after it runs.
+        try {
+          if (free) {
+            const chars = doc.items.reduce((a, it) => a + it.text.length, 0);
+            await chargeFree(free.subject, (usage as Usage | null)?.costUsd ?? (busy ? 0 : estimateUsd(chars, MODELS[DEFAULT_MODEL].inPerM)));
+          }
+        } finally {
+          release();
+          try {
+            controller.close();
+          } catch {}
         }
       }
     },

@@ -15,6 +15,9 @@ export const pageCss = (pen: string) => `
   --gloss-pen-wash: color-mix(in oklab, ${pen} 13%, transparent);
 }
 gloss-text { display: block; }
+/* A paragraph Gloss wrapped where the page sets them apart only with blank lines: the blank line becomes its margin. */
+gloss-run { display: block; margin: 0 0 1lh; }
+[data-gloss-runs] > br { display: none; }
 gloss-term {
   text-decoration-line: underline;
   text-decoration-style: dotted;
@@ -197,6 +200,7 @@ a { color: inherit; }
 
 .trouble { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--pen-wash); font-size: 13px; line-height: 1.45; color: var(--pen-text); }
 .body > .trouble:first-child { margin-top: 0; }
+.body > .trouble:first-child + * { margin-top: 16px; }
 .trouble .acts { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .trouble button { font-weight: 500; color: var(--ink); text-decoration: underline; text-decoration-color: var(--rule-strong); text-underline-offset: 4px; }
 .trouble.is-key { color: var(--ink-2); background: var(--sunk); }

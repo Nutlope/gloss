@@ -11,6 +11,17 @@ function Keys({ keys }: { keys: string }) {
   return <kbd className="ext-kbd">{keys || "⌥⇧E"}</kbd>;
 }
 
+/** How Gloss is opened: the toolbar icon always, and the shortcut when the browser gave it one. */
+function OpenWith({ keys }: { keys: string | null }) {
+  return keys === null ? (
+    <>click the Gloss icon in your toolbar</>
+  ) : (
+    <>
+      press <Keys keys={keys} /> or click the Gloss icon in your toolbar
+    </>
+  );
+}
+
 function CopyChip({ text }: { text: string }) {
   const [done, setDone] = useState(false);
   return (
@@ -64,11 +75,11 @@ export function ExtensionPage() {
           <p className="ext-lede">
             {ready ? (
               <>
-                Open any article and press <Keys keys={keys} /> to read it in plain English. Press it again for like you&apos;re five, and once more for the original.
+                Open any article and <OpenWith keys={keys} /> to read it in plain English. Do it again for like you&apos;re five, and once more for the original.
               </>
             ) : (
               <>
-                Press <Keys keys={keys} /> on anything you read and Gloss rewrites it in place, in plain English or like you&apos;re five.
+                Press <Keys keys={keys ?? ""} /> on anything you read and Gloss rewrites it in place, in plain English or like you&apos;re five.
               </>
             )}
           </p>
@@ -127,7 +138,7 @@ export function ExtensionPage() {
           ) : (
             <p className="ext-note">
               {ready
-                ? "Free reading every day. When it runs out, Gloss asks for your Together key and carries on."
+                ? "Pin Gloss from the puzzle piece in your toolbar to keep it one click away. Reading is free every day, and when it runs out Gloss asks for your Together key."
                 : phone
                   ? "Extensions run on computers. Open this page there, in Chrome, Edge, Arc, Brave or Dia."
                   : chromium

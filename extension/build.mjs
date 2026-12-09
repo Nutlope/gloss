@@ -35,6 +35,8 @@ if (local) {
   manifest.name = "Gloss (local)";
   manifest.short_name = "Gloss (local)";
   manifest.host_permissions = [...manifest.host_permissions, `${server}/*`];
+  // The dev server's pages learn the extension is there, as the real site's do.
+  manifest.content_scripts[0].matches.push(`${server}/*`);
   writeFileSync(join(dist, "manifest.json"), JSON.stringify(manifest, null, 2));
 }
 
