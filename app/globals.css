@@ -5,6 +5,42 @@
    Paper, ink, a yellow highlighter for you and a vermilion pen for the model.
    ========================================================================== */
 
+/* The optional Legible reading face, served from here (next/font has no fallback
+   metrics for it and warned on every request). A browser fetches it only once a
+   reader picks it. */
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("/fonts/atkinson-next-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("/fonts/atkinson-next-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  font-style: italic;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("/fonts/atkinson-next-italic-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  font-style: italic;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("/fonts/atkinson-next-italic-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 /* Light grounds. Each sets its own neutrals; the pen colour is layered on top. */
 :root,
 [data-theme="paper"] {
@@ -170,7 +206,7 @@
   --font-serif: var(--nf-serif), "Iowan Old Style", Georgia, serif;
   --font-sans: var(--nf-sans), ui-sans-serif, system-ui, sans-serif;
   --font-book: var(--nf-book), "Iowan Old Style", Georgia, serif;
-  --font-legible: var(--nf-legible), ui-sans-serif, system-ui, sans-serif;
+  --font-legible: "Atkinson Hyperlegible Next", ui-sans-serif, system-ui, sans-serif;
   /* highlighter inks; alpha per ground */
   --mk-yellow: #f2c438;
   --mk-green: #7cc66f;
@@ -2861,8 +2897,11 @@ a.desk-tile:focus-visible {
 
 .ext-note {
   margin-top: 16px;
+  max-width: 40ch;
   font-size: 13.5px;
+  line-height: 1.5;
   color: var(--ink-3);
+  text-wrap: pretty;
 }
 
 /* The zip's three steps, once it is downloaded. */
@@ -3199,6 +3238,62 @@ a.desk-tile:focus-visible {
 
 .sign-in:active {
   transform: scale(0.96);
+}
+
+/* The extension, in the top bars: the pen's wash, so it reads as the one thing to do. */
+.ext-nav {
+  display: inline-flex;
+  height: 32px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 14px 0 12px;
+  border-radius: 99px;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--rubric-text);
+  background: var(--rubric-wash);
+  transition:
+    background-color 0.2s var(--ease-out),
+    transform 0.15s var(--ease-out);
+}
+
+.ext-nav:hover {
+  background: var(--rubric-wash-strong);
+}
+
+.ext-nav:active {
+  transform: scale(0.96);
+}
+
+/* The reader's: only on a wide screen, and only the glyph until there is room for words. */
+@media (max-width: 1279px) {
+  .ext-nav.is-compact {
+    width: 32px;
+    padding: 0;
+    justify-content: center;
+  }
+  .ext-nav.is-compact .ext-nav-label {
+    display: none;
+  }
+}
+
+@media (max-width: 1099px) {
+  .ext-nav.is-compact {
+    display: none;
+  }
+}
+
+/* Phones and tablets can't add extensions, and once it is added there is nothing to get. */
+@media (max-width: 767px), (hover: none) and (pointer: coarse) {
+  .ext-nav {
+    display: none;
+  }
+}
+
+[data-gloss-extension] .ext-nav {
+  display: none;
 }
 
 .sign-in.is-compact {

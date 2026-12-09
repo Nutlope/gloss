@@ -8,6 +8,11 @@ import { neon, type NeonQueryFunction } from "@neondatabase/serverless";
 
 let client: NeonQueryFunction<false, false> | null = null;
 
+/** Without a database (a local run), the account routes answer this instead of failing. */
+export function noDb(): Response | null {
+  return process.env.DATABASE_URL ? null : Response.json({ error: "Accounts are not set up on this server.", code: "no_db" }, { status: 503 });
+}
+
 export function db() {
   if (!client) {
     const url = process.env.DATABASE_URL;
