@@ -270,20 +270,35 @@ function proseRuns(el: Element): { nodes: Node[]; prose: boolean }[] {
 /** JUNK as whole words, for blocks within the article itself, where "shared" or "commentary" is no sign of a side box. */
 const JUNK_WORD = /(^|[-_\s])(related|recommend(ed|ations?)?|promos?|newsletter|subscribe|share|social|comments?|sidebar|avatar|authors?|byline|adverts?|advertisement|sponsor(ed)?|teaser|carousel|menu|breadcrumbs?|cookies?|consent|ads?)([-_\s]|$)/i;
 
-/** Elements that only group text: one may hold paragraphs of its own, with no <p>, beside the blocks inside it. */
-const WRAPPER = "div, section, article, main, center, font, span";
-
-/** The blocks inside an element whose text is set straight in it: a quote, a list, a <div> around more of the story. */
-function blocksIn(box: HTMLElement, skip: Element | null, known: Set<HTMLElement>): HTMLElement[] {
-  const aside = (el: Element) => JUNK_WORD.test(`${el.getAttribute("class") ?? ""} ${el.id}`);
-  return Array.from(box.querySelectorAll<HTMLElement>(`p, li, h2, h3, h4, h5, h6, blockquote, pre, dd, ${WRAPPER}`)).filter((el) => {
-    // A <font> or <span> among the words is part of its paragraph; it counts only when it groups blocks.
-    if (el.matches("font, span") && !el.querySelector(APART)) return false;
-    if (el.matches(WRAPPER) && el.closest("table, figure, form, p, li, dd, blockquote, pre") !== box.closest("table, figure, form, p, li, dd, blockquote, pre")) return false;
-    if ((skip && skip.contains(el)) || !visible(el)) return false;
-    // What the reader already took for the article is, wherever it sits: a <header> can hold its first lines.
-    return known.has(el) || (!el.closest(CHROME) && !aside(el) && !Array.from(ancestorsWithin(el, box)).some(aside));
-  });
+/**
+ * An article set straight in its box, read top to bottom: the paragraphs to
+ * wrap, and the blocks that already have an element of their own. Each piece
+ * of text is visited once, so none is missed and none is taken twice.
+ */
+function readBox(box: HTMLElement, skip: Element | null, known: Set<HTMLElement>) {
+  const wraps: { el: Element; runs: ReturnType<typeof proseRuns> }[] = [];
+  const blocks: HTMLElement[] = [];
+  const aside = (el: Element) => el.matches(CHROME) || JUNK_WORD.test(`${el.getAttribute("class") ?? ""} ${el.id}`);
+  const walk = (el: Element) => {
+    const runs = proseRuns(el);
+    if (runs.length) wraps.push({ el, runs });
+    for (const c of Array.from(el.children)) if (c.matches(APART) || c.querySelector(APART)) visit(c as HTMLElement);
+  };
+  const visit = (el: HTMLElement) => {
+    if (SILENT.test(el.tagName) || (skip && (el === skip || skip.contains(el))) || !visible(el)) return;
+    if (known.has(el)) return void blocks.push(el);
+    // Not the article's, except what the reader already took for it: a <header> can hold its first lines.
+    if (aside(el)) return void blocks.push(...[...known].filter((k) => el.contains(k)));
+    if (el.matches("h1, dt, hr, iframe, video, canvas")) return;
+    // Cells and captions stay as they are; whole paragraphs inside them are read.
+    if (el.matches("table, figure, form")) return void blocks.push(...innermost(Array.from(el.querySelectorAll<HTMLElement>("p, li, h2, h3, h4, h5, h6, blockquote, pre, dd"))));
+    if (el.matches("ul, ol, dl")) return Array.from(el.children).forEach((c) => visit(c as HTMLElement));
+    const whole = el.matches("p, li, dd, blockquote, pre, h2, h3, h4, h5, h6") ? NOT_PHRASING : APART;
+    if (el.tagName === "PRE" || !el.querySelector(whole)) return void blocks.push(...innermost([el]));
+    walk(el);
+  };
+  walk(box);
+  return { wraps, blocks };
 }
 
 /**
@@ -351,7 +366,8 @@ export function findArticle(doc: Document, skip: Element | null): Found | null {
   const own: HTMLElement[] = [];
   // Most of the article has no element of its own: its paragraphs are made, and the blocks among them (a quote, a list) kept.
   if (loose.reduce((a, b) => a + b.chars, 0) > leaves.reduce((a, el) => a + clean(el.textContent ?? "").length, 0)) {
-    const inner = loose.flatMap((b) => blocksIn(b.el, skip, new Set(leaves)));
+    const known = new Set(leaves);
+    const read = loose.map((b) => readBox(b.el, skip, known));
     // What was already found beside these boxes stays; an element around one gives way to the paragraphs inside it.
     const beside = leaves.filter((el) => !loose.some((b) => el.contains(b.el) || b.el.contains(el)));
     // The headings between them too: the plain search for paragraphs leaves those out.
@@ -362,10 +378,8 @@ export function findArticle(doc: Document, skip: Element | null): Found | null {
           (h) => after(all[0], h) && after(h, all[all.length - 1]) && !loose.some((b) => b.el.contains(h)) && !(skip && skip.contains(h)) && !h.closest(CHROME) && !Array.from(ancestorsWithin(h, doc.body)).some(junk)
         )
       : [];
-    leaves = [...new Set([...beside, ...innermost(heads), ...innermost(inner)])];
-    const boxes = [...loose, ...inner.filter((el) => el.matches(WRAPPER) && el.querySelector(APART)).map((el) => ({ el, runs: proseRuns(el) }))];
-    for (const b of boxes) {
-      if (!b.runs.length) continue;
+    leaves = [...new Set([...beside, ...innermost(heads), ...read.flatMap((x) => x.blocks)])];
+    for (const b of read.flatMap((x) => x.wraps)) {
       // A list of links is wrapped too, so it keeps its lines, but not rewritten.
       const made = wrapRuns(b.el, b.runs.map((r) => r.nodes));
       runs.push(...made);
