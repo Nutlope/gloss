@@ -214,8 +214,7 @@ export class Ui {
     );
     this.section("levels", `${s.found}`, () => (s.found ? this.levels() : h("div")));
     this.moveThumb(s.level);
-    // Stopped: the message below says so, and a bar still "reading" would say otherwise.
-    const p = s.error ? null : s.progress;
+    const p = s.progress;
     this.section("progress", p && p.done < p.total ? `${p.done}/${p.total}` : "", () =>
       p && p.done < p.total
         ? h(

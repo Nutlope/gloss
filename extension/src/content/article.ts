@@ -254,6 +254,29 @@ function wrapRuns(box: Element, runs: Node[][]): HTMLElement[] {
   });
 }
 
+/** Every paragraph set straight inside an element, and whether it reads as prose rather than a list of links. */
+function proseRuns(el: Element): { nodes: Node[]; prose: boolean }[] {
+  return runsOf(el).map((nodes) => {
+    const n = textOf(nodes).length;
+    let links = 0;
+    for (const x of nodes) if (x.nodeType === 1) links += (x as Element).matches("a") ? textOf([x]).length : Array.from((x as Element).querySelectorAll("a")).reduce((a, l) => a + textOf([l]).length, 0);
+    return { nodes, prose: n >= 200 || links / n <= 0.6 };
+  });
+}
+
+/** Elements that only group text: one may hold paragraphs of its own, with no <p>, beside the blocks inside it. */
+const WRAPPER = "div, section, article, main, center, font, span";
+
+/** The blocks inside an element whose text is set straight in it: a quote, a list, a <div> around more of the story. */
+function blocksIn(box: HTMLElement, skip: Element | null): HTMLElement[] {
+  return Array.from(box.querySelectorAll<HTMLElement>(`p, li, h2, h3, h4, h5, h6, blockquote, pre, dd, ${WRAPPER}`)).filter((el) => {
+    // A <font> or <span> among the words is part of its paragraph; it counts only when it groups blocks.
+    if (el.matches("font, span") && !el.querySelector(NOT_PHRASING)) return false;
+    if (el.matches(WRAPPER) && el.closest("table, figure, form, li, blockquote, pre") !== box.closest("table, figure, form, li, blockquote, pre")) return false;
+    return !(skip && skip.contains(el)) && !el.closest(CHROME) && !junk(el) && !Array.from(ancestorsWithin(el, box)).some(junk) && visible(el);
+  });
+}
+
 /**
  * Elements whose text is set straight inside them, with no <p> at all:
  * <td><font>One...<br><br>Two...</font></td>, as on many older sites. The
@@ -261,7 +284,7 @@ function wrapRuns(box: Element, runs: Node[][]): HTMLElement[] {
  * mapped back to the page, so they are looked for here. Only the page's main
  * ones: the longest, and any at least a tenth as long.
  */
-type Loose = { el: HTMLElement; /** Every paragraph, and whether it reads as prose rather than a list of links. */ runs: { nodes: Node[]; prose: boolean }[]; chars: number };
+type Loose = { el: HTMLElement; runs: ReturnType<typeof proseRuns>; chars: number };
 
 function looseBoxes(doc: Document, skip: Element | null): Loose[] {
   const seen = new Set<HTMLElement>();
@@ -271,12 +294,7 @@ function looseBoxes(doc: Document, skip: Element | null): Loose[] {
     if (!el || seen.has(el)) continue;
     seen.add(el);
     if ((skip && skip.contains(el)) || el.closest(`${CHROME}, pre, textarea, [contenteditable]`) || junk(el) || Array.from(ancestorsWithin(el, doc.body)).some(junk)) continue;
-    const runs = runsOf(el).map((nodes) => {
-      const n = textOf(nodes).length;
-      let links = 0;
-      for (const x of nodes) if (x.nodeType === 1) links += (x as Element).matches("a") ? textOf([x]).length : Array.from((x as Element).querySelectorAll("a")).reduce((a, l) => a + textOf([l]).length, 0);
-      return { nodes, prose: n >= 200 || links / n <= 0.6 };
-    });
+    const runs = proseRuns(el);
     const read = runs.filter((r) => r.prose);
     const chars = read.reduce((a, r) => a + textOf(r.nodes).length, 0);
     if (read.length >= 3 && chars >= 500 && visible(el)) all.push({ el, runs, chars });
@@ -324,8 +342,21 @@ export function findArticle(doc: Document, skip: Element | null): Found | null {
   const own: HTMLElement[] = [];
   // Most of the article has no element of its own: its paragraphs are made, and the blocks among them (a quote, a list) kept.
   if (loose.reduce((a, b) => a + b.chars, 0) > leaves.reduce((a, el) => a + clean(el.textContent ?? "").length, 0)) {
-    leaves = innermost(loose.flatMap((b) => Array.from(b.el.querySelectorAll<HTMLElement>("p, li, h2, h3, h4, h5, h6, blockquote, pre, dd"))));
-    for (const b of loose) {
+    const inner = loose.flatMap((b) => blocksIn(b.el, skip));
+    // What was already found beside these boxes stays; an element around one gives way to the paragraphs inside it.
+    const beside = leaves.filter((el) => !loose.some((b) => el.contains(b.el) || b.el.contains(el)));
+    // The headings between them too: the plain search for paragraphs leaves those out.
+    const all = [...beside, ...loose.map((b) => b.el)].sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+    const after = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const heads = beside.length
+      ? Array.from(commonAncestor(all)?.querySelectorAll<HTMLElement>("h2, h3, h4") ?? []).filter(
+          (h) => after(all[0], h) && after(h, all[all.length - 1]) && !loose.some((b) => b.el.contains(h)) && !(skip && skip.contains(h)) && !h.closest(CHROME) && !Array.from(ancestorsWithin(h, doc.body)).some(junk)
+        )
+      : [];
+    leaves = [...new Set([...beside, ...innermost(heads), ...innermost(inner)])];
+    const boxes = [...loose, ...inner.filter((el) => el.matches(WRAPPER) && el.querySelector(NOT_PHRASING)).map((el) => ({ el, runs: proseRuns(el) }))];
+    for (const b of boxes) {
+      if (!b.runs.length) continue;
       // A list of links is wrapped too, so it keeps its lines, but not rewritten.
       const made = wrapRuns(b.el, b.runs.map((r) => r.nodes));
       runs.push(...made);

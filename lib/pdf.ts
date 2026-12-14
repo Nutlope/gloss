@@ -133,6 +133,7 @@ export async function pdfToArticle(file: File, onProgress?: PdfProgress): Promis
     const fromVision = vision.get(p);
     if (fromVision) {
       seg.push(...fromVision.map((b) => ({ ...b, page: p })));
+      before += fromVision.reduce((a, b) => a + text(b).length, 0);
       continue;
     }
     for (const lb of byPage.get(p) ?? []) {
