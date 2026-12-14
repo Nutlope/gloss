@@ -146,7 +146,7 @@ export function Notebook() {
         <div onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 2)} className="scroll-thin flex-1 overflow-y-auto px-3.5 pb-4 pt-0.5">
           <ol className="space-y-2.5">
             {shown.map((e, i) => (
-              <li key={e.key} className="rise" style={{ animationDuration: "0.45s", animationDelay: `${Math.min(i, 8) * 35}ms` }}>
+              <li key={e.key} className="rise" style={{ animationDelay: `${Math.min(i, 8) * 25}ms` }}>
                 {e.kind === "hl" ? <HighlightEntry h={e.h} /> : <GlossEntry g={e.g} />}
               </li>
             ))}

@@ -3,9 +3,8 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import { ArrowRight } from "lucide-react";
-import { SignInButton } from "@clerk/nextjs";
 import { tidyTitle } from "@/lib/article";
-import { SAMPLES } from "@/lib/samples";
+import { SAMPLE_META } from "@/lib/sample-meta";
 import { useStore } from "@/lib/store";
 import { todaysReview } from "@/lib/review";
 import { DailyHighlight } from "./DailyHighlight";
@@ -19,24 +18,29 @@ const STEPS = [
   { title: "Ask it anything", body: "The answer lands in the margin, citing the text." },
 ];
 
-function SignInLine({ children }: { children: string }) {
+/** Hassan's three steps, for first-timers and anyone signed out. */
+function HowItWorks({ guess }: { guess?: boolean }) {
   return (
-    <>
-      {children}{" "}
-      <SignInButton mode="modal">
-        <button type="button" className="font-medium text-ink-2 underline decoration-rule-strong underline-offset-4 transition-colors hover:text-ink">
-          Sign in
-        </button>
-      </SignInButton>
-    </>
+    <Desk label="How it works" className={guess ? "is-guess" : undefined}>
+      <ol className="desk-tiles">
+        {STEPS.map((s, i) => (
+          <li key={s.title} className="desk-tile is-step">
+            <span className="desk-step-n">{i + 1}</span>
+            <p className="text-[14.5px] font-medium text-ink">{s.title}</p>
+            <p className="mt-1 text-[13.5px] leading-[1.42] text-ink-3">{s.body}</p>
+          </li>
+        ))}
+      </ol>
+    </Desk>
   );
 }
 
 /**
  * What lies on the desk. With highlights, they are yours: today's review while
- * one is due, otherwise the lines you marked last. Before that, how it works.
+ * one is due, otherwise the lines you marked last. Before that, how it works,
+ * which the server draws too, so a first visit arrives whole.
  */
-export function HomeBelow({ signedIn }: { signedIn: boolean }) {
+export function HomeBelow() {
   const hydrated = useStore((s) => s.hydrated);
   const highlights = useStore((s) => s.highlights);
   const library = useStore((s) => s.library);
@@ -44,7 +48,7 @@ export function HomeBelow({ signedIn }: { signedIn: boolean }) {
 
   const titleOf = useMemo(() => {
     const m = new Map<string, string>();
-    for (const a of SAMPLES) m.set(a.id, a.title);
+    for (const a of SAMPLE_META) m.set(a.id, a.title);
     for (const x of library) m.set(x.id, x.title);
     return m;
   }, [library]);
@@ -58,34 +62,18 @@ export function HomeBelow({ signedIn }: { signedIn: boolean }) {
     [highlights, titleOf]
   );
 
-  // Held open at its full size until the shelf is read, so nothing shifts when it fills.
-  if (!hydrated) return <div className="desk is-holding" aria-hidden />;
+  // Until the store is read, a first visit's desk; a returning reader's browser keeps its room unseen.
+  if (!hydrated) return <HowItWorks guess />;
 
-  const foot = signedIn ? null : <SignInLine>{all.length ? "These live in this browser only." : "Keep your highlights on every device."}</SignInLine>;
+  if (!all.length) return <HowItWorks />;
 
-  // Before any highlights: Hassan's three steps, for first-timers and anyone signed out.
-  if (!all.length)
-    return (
-      <Desk label="How it works" foot={foot}>
-        <ol className="desk-tiles">
-          {STEPS.map((s, i) => (
-            <li key={s.title} className="desk-tile is-step" style={{ ["--i" as string]: i }}>
-              <span className="desk-step-n">{i + 1}</span>
-              <p className="mt-3 text-[14.5px] font-medium text-ink">{s.title}</p>
-              <p className="mt-1 text-[13.5px] leading-[1.42] text-ink-3">{s.body}</p>
-            </li>
-          ))}
-        </ol>
-      </Desk>
-    );
-
-  if (todaysReview(all).deck.length > 0) return <DailyHighlight foot={foot} />;
+  if (todaysReview(all).deck.length > 0) return <DailyHighlight />;
 
   return (
-    <Desk label="Your latest highlights" aside={<DeskLink onClick={() => setUI({ shelf: "highlights" })}>{`All ${all.length}`}</DeskLink>} foot={foot}>
+    <Desk label="Your latest highlights" aside={<DeskLink onClick={() => setUI({ shelf: "highlights" })}>{`All ${all.length}`}</DeskLink>}>
       <ol className="desk-tiles">
-        {all.slice(0, RECENT).map((h, i) => (
-          <li key={h.id} style={{ ["--i" as string]: i }}>
+        {all.slice(0, RECENT).map((h) => (
+          <li key={h.id}>
             <Link href={`/read/${h.articleId}?hl=${h.id}`} className="desk-tile is-quote">
               <p className="line-clamp-3 font-serif text-[15.5px] leading-[1.5] text-ink [font-variation-settings:'opsz'_20]">
                 <span className="m-hl" data-c={h.color && h.color !== "yellow" ? h.color : undefined}>
@@ -101,7 +89,7 @@ export function HomeBelow({ signedIn }: { signedIn: boolean }) {
         ))}
         {/* Fewer than three: the room left keeps the row's shape. */}
         {all.length < RECENT && (
-          <li className="desk-tile is-room" style={{ ["--i" as string]: all.length, gridColumn: `span ${RECENT - all.length}` }}>
+          <li className="desk-tile is-room" style={{ gridColumn: `span ${RECENT - all.length}` }}>
             Select a line in anything you read, and it waits for you here.
           </li>
         )}

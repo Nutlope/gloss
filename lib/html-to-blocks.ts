@@ -12,6 +12,7 @@ type El = {
   childNodes: ArrayLike<El>;
   textContent: string | null;
   getAttribute?: (n: string) => string | null;
+  nextSibling?: El | null;
 };
 
 const BLOCK_TAGS: Record<string, BlockType> = {
@@ -31,6 +32,30 @@ const BLOCK_TAGS: Record<string, BlockType> = {
 };
 
 const SKIP = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "SVG", "IFRAME", "FORM", "BUTTON", "NAV", "FOOTER", "TABLE", "IMG", "PICTURE", "VIDEO", "AUDIO"]);
+
+/**
+ * An embedded video from YouTube or Vimeo, as its page and a poster frame.
+ * The reader shows the poster and only loads the player when it is played.
+ */
+export function videoOf(src: string | null | undefined): { video: string; poster?: string } | null {
+  if (!src) return null;
+  let u: URL;
+  try {
+    u = new URL(src, "https://x.invalid");
+  } catch {
+    return null;
+  }
+  const host = u.hostname.replace(/^www\./, "");
+  const yt = /^(m\.)?youtube(-nocookie)?\.com$/.test(host)
+    ? (u.pathname.match(/^\/(?:embed|shorts|v)\/([\w-]{6,})/)?.[1] ?? (u.pathname === "/watch" ? (u.searchParams.get("v")?.match(/^[\w-]{6,20}$/)?.[0] ?? null) : null))
+    : host === "youtu.be"
+      ? (u.pathname.slice(1).match(/^[\w-]{6,}/)?.[0] ?? null)
+      : null;
+  if (yt) return { video: `https://www.youtube.com/watch?v=${yt}`, poster: `https://i.ytimg.com/vi/${yt}/hqdefault.jpg` };
+  const vm = host === "player.vimeo.com" ? u.pathname.match(/^\/video\/(\d+)/)?.[1] : null;
+  if (vm) return { video: `https://vimeo.com/${vm}` };
+  return null;
+}
 
 /** Past this, a table is a page layout or a data dump, not something to read. */
 const MAX_ROWS = 80;
@@ -133,6 +158,8 @@ function inlineRuns(node: El, marks: Omit<Run, "text"> = {}, out: Run[] = []): R
       continue;
     }
     if (tag === "SUP" && /^\[?\d+\]?$/.test((child.textContent ?? "").trim())) continue; // footnote markers
+    // A date or label set apart only by styling ("<time>2004</time>Stefan Esser ...") reads run together as text.
+    const before = out.length;
     const next = { ...marks };
     if (tag === "EM" || tag === "I" || tag === "CITE") next.em = true;
     if (tag === "STRONG" || tag === "B") next.strong = true;
@@ -142,8 +169,22 @@ function inlineRuns(node: El, marks: Omit<Run, "text"> = {}, out: Run[] = []): R
       if (href && /^https?:/i.test(href)) next.href = href;
     }
     inlineRuns(child, next, out);
+    const own = out.slice(before).map((r) => r.text).join("");
+    const after = nextText(child);
+    if (own && after && ((/[\p{L}\p{N})]$/u.test(own) && /^[\p{Lu}\p{N}(#]/u.test(after)) || (/\p{N}$/u.test(own) && /^\p{L}/u.test(after)))) {
+      out.push({ text: before === 0 && (tag === "TIME" || DATE_LABEL.test(own.trim())) ? ": " : " ", ...marks });
+    }
   }
   return out;
+}
+
+/** A year or a date on its own, which a heading sets apart only by styling: "<span>2004</span>The origin". */
+const DATE_LABEL = /^(\d{4}|\p{L}{3,9}\.? \d{1,2},? \d{4}|\d{1,2} \p{L}{3,9}\.? \d{4})$/u;
+
+/** The text that follows an element in its parent, up to the next element's first characters. */
+function nextText(el: El): string {
+  const n = el.nextSibling;
+  return n ? (n.textContent ?? "").slice(0, 3) : "";
 }
 
 function tidyRuns(runs: Run[]): Run[] {
@@ -226,6 +267,15 @@ export function htmlToBlocks(root: El, base?: string): Block[] {
         figure(child);
         continue;
       }
+      if (tag === "IFRAME") {
+        const v = videoOf(child.getAttribute?.("src") ?? child.getAttribute?.("data-src"));
+        if (v && !seen.has(v.video)) {
+          seen.add(v.video);
+          const title = clean(child.getAttribute?.("title"));
+          blocks.push({ id: `b${++i}`, type: "figure", runs: [], src: v.poster, video: v.video, ...(title ? { alt: title } : {}) });
+        }
+        continue;
+      }
       if (tag === "FIGURE") {
         const img = descendants(child, "IMG")[0];
         if (img) {
@@ -268,6 +318,13 @@ export function htmlToBlocks(root: El, base?: string): Block[] {
         if (text.trim().length > 0) blocks.push({ id: `b${++i}`, type, runs });
         // Images inside a paragraph (often its only content) stand on their own after it.
         for (const img of descendants(child, "IMG")) figure(img);
+        for (const f of descendants(child, "IFRAME")) {
+          const v = videoOf(f.getAttribute?.("src"));
+          if (v && !seen.has(v.video)) {
+            seen.add(v.video);
+            blocks.push({ id: `b${++i}`, type: "figure", runs: [], src: v.poster, video: v.video, ...(f.getAttribute?.("title") ? { alt: clean(f.getAttribute?.("title")) } : {}) });
+          }
+        }
         // So do data tables: Readability turns a div that only wraps one (arXiv's HTML papers) into a paragraph.
         for (const t of descendants(child, "TABLE")) table(t);
         continue;

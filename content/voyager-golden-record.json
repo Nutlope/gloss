@@ -1,0 +1,534 @@
+{
+ "id": "voyager-golden-record",
+ "title": "The Voyager Golden Record",
+ "author": "Wikipedia contributors",
+ "dek": "The gold-plated records NASA sent into space on both Voyager probes in 1977, with sounds and pictures of Earth for anyone who finds them.",
+ "source": "Wikipedia (text CC BY-SA 4.0, pictures public domain, NASA)",
+ "sourceUrl": "https://en.wikipedia.org/wiki/Voyager_Golden_Record",
+ "image": "/samples/voyager-golden-record/1.webp",
+ "blocks": [
+  {
+   "id": "b1",
+   "type": "figure",
+   "runs": [
+    {
+     "text": "The Voyager Golden Record"
+    }
+   ],
+   "src": "/samples/voyager-golden-record/1.webp",
+   "alt": "The Voyager Golden Record"
+  },
+  {
+   "id": "b2",
+   "type": "p",
+   "runs": [
+    {
+     "text": "The "
+    },
+    {
+     "text": "Voyager Golden Records",
+     "strong": true
+    },
+    {
+     "text": " are two identical phonograph records, with one copy aboard each of the two Voyager spacecraft launched in 1977. The records contain sounds and data to reconstruct raster scan images selected to portray the diversity of life and culture on Earth, and are intended for any intelligent extraterrestrial life form who may find them. The records are a time capsule."
+    }
+   ]
+  },
+  {
+   "id": "b3",
+   "type": "p",
+   "runs": [
+    {
+     "text": "Although neither Voyager spacecraft is heading toward any particular star, "
+    },
+    {
+     "text": "Voyager 1",
+     "em": true
+    },
+    {
+     "text": " will pass within 1.6 light-years’ distance of the star Gliese 445, currently in the constellation Camelopardalis, in about 40,000 years."
+    }
+   ]
+  },
+  {
+   "id": "b4",
+   "type": "p",
+   "runs": [
+    {
+     "text": "Carl Sagan noted that “The spacecraft will be encountered and the record played only if there are advanced space-faring civilizations in interstellar space, but the launching of this ‘bottle’ into the cosmic ‘ocean’ says something very hopeful about life on this planet.”"
+    }
+   ]
+  },
+  {
+   "id": "b5",
+   "type": "p",
+   "runs": [
+    {
+     "text": "The "
+    },
+    {
+     "text": "Voyager 1",
+     "em": true
+    },
+    {
+     "text": " probe is currently the farthest human-made object from Earth. Both "
+    },
+    {
+     "text": "Voyager 1",
+     "em": true
+    },
+    {
+     "text": " and "
+    },
+    {
+     "text": "Voyager 2",
+     "em": true
+    },
+    {
+     "text": " have reached interstellar space, the region between stars where the galactic plasma is present. Like their predecessors "
+    },
+    {
+     "text": "Pioneer 10",
+     "em": true
+    },
+    {
+     "text": " and "
+    },
+    {
+     "text": "11",
+     "em": true
+    },
+    {
+     "text": ", which featured a simple plaque (the idea of Eric Burgess and Carl Sagan), both "
+    },
+    {
+     "text": "Voyager 1",
+     "em": true
+    },
+    {
+     "text": " and "
+    },
+    {
+     "text": "Voyager 2",
+     "em": true
+    },
+    {
+     "text": " were launched by NASA with a message aboard: a kind of time capsule, intended to communicate to extraterrestrials a story of the world of humans on Earth."
+    }
+   ]
+  },
+  {
+   "id": "b6",
+   "type": "p",
+   "runs": [
+    {
+     "text": "While the "
+    },
+    {
+     "text": "Pioneer",
+     "em": true
+    },
+    {
+     "text": " plaques established the precedent, the idea for including information on humanity onboard the "
+    },
+    {
+     "text": "Voyager",
+     "em": true
+    },
+    {
+     "text": "s was the brainchild of John R. Casani, the project manager. He delegated the task to Sagan, who with colleagues Linda Salzman and Frank Drake realized a metal phonograph record with visual information (encoded into grooves by a company in Boulder, Colorado) would outlast magnetic tapes in the outer space environment. The budget Casani gave Sagan was $1,500 for six weeks of work (though Sagan and his colleagues contributed more money out of pocket); he stipulated the Record had to be as light as the "
+    },
+    {
+     "text": "Pioneer",
+     "em": true
+    },
+    {
+     "text": " plaque."
+    }
+   ]
+  },
+  {
+   "id": "b7",
+   "type": "quote",
+   "runs": [
+    {
+     "text": "This is a present from a small, distant world, a token of our sounds, our science, our images, our music, our thoughts and our feelings. We are attempting to survive our time so we may live into yours."
+    }
+   ]
+  },
+  {
+   "id": "b8",
+   "type": "p",
+   "runs": [
+    {
+     "text": "Spoken greetings in 55 ancient and modern languages. Nick Sagan, aged 6, gives the final greeting in English (around 4:18)"
+    }
+   ]
+  },
+  {
+   "id": "b9",
+   "type": "p",
+   "runs": [
+    {
+     "text": "The contents of the record were selected for NASA by a committee chaired by Carl Sagan of Cornell University. The selection of content for the record took almost a year. Sagan and his associates assembled 116 images (one used for calibration) and a variety of natural sounds, such as those made by surf, wind, thunder and animals (including the songs of birds and whales). To this they added audio content to represent humanity: spoken greetings in 55 ancient and modern languages, including a spoken greeting in English by U.N. Secretary-General Kurt Waldheim and a greeting by Sagan’s six-year-old son Nick; other human sounds, like footsteps and laughter (Sagan’s); the inspirational message "
+    },
+    {
+     "text": "Per aspera ad astra",
+     "em": true
+    },
+    {
+     "text": " in Morse code; and musical selections from different cultures and eras. The record also includes a printed message from U.S. president Jimmy Carter."
+    }
+   ]
+  },
+  {
+   "id": "b10",
+   "type": "p",
+   "runs": [
+    {
+     "text": "The collection of images includes many photographs and diagrams, both in black and white and color. The first images are of scientific interest, showing mathematical and physical quantities, the Solar System and its planets, DNA, and human anatomy and reproduction. Care was taken to include not only pictures of humanity, but also some of animals, insects, plants and landscapes. Images of humanity depict a broad range of cultures. These images show food, architecture, and humans in portraits as well as going about their day-to-day lives. Many pictures are annotated with one or more indications of scales of time, size, or mass. Some images contain indications of chemical composition. All measures used on the pictures are defined in the first few images using physical constants that are the same across the universe."
+    }
+   ]
+  },
+  {
+   "id": "b11",
+   "type": "p",
+   "runs": [
+    {
+     "text": "The musical selection is also varied, featuring works by composers such as J. S. Bach, Mozart, Beethoven and Stravinsky. The disc also includes music by Guan Pinghu, Blind Willie Johnson, Louis Armstrong, Chuck Berry, Kesarbai Kerkar, Valya Balkanska, Kamil Jalilov, and electronic composer Laurie Spiegel. The selection of music for the record was completed by a team composed of Carl Sagan as project director, Linda Salzman, Frank Drake, Ann Druyan as creative director, artist Jon Lomberg, ethnomusicologists Robert E. Brown and Alan Lomax, Timothy Ferris as producer, and Jimmy Iovine as sound engineer. The inclusion of Berry’s “Johnny B. Goode” was controversial, with Lomax claiming that rock music was “adolescent”, to which Sagan replied, “There are a lot of adolescents on the planet.” It also included the sounds of humpback whales from the 1970 album by Roger Payne, "
+    },
+    {
+     "text": "Songs of the Humpback Whale",
+     "em": true
+    },
+    {
+     "text": "."
+    }
+   ]
+  },
+  {
+   "id": "b12",
+   "type": "p",
+   "runs": [
+    {
+     "text": "The Golden Record also carries an hour-long recording of the brainwaves of Ann Druyan, compressed into a minute of audio. During the recording of the brainwaves, Druyan thought of many topics, including Earth’s history, civilizations and the problems they face, and what it was like to fall in love."
+    }
+   ]
+  },
+  {
+   "id": "b13",
+   "type": "p",
+   "runs": [
+    {
+     "text": "After NASA had received criticism over the nudity on the Pioneer plaque (line drawings of a naked man and woman), the agency chose not to allow Sagan and his colleagues to include a photograph of a nude man and woman on the record. Instead, only a silhouette of the couple was included. However, the record does contain “Diagram of vertebrate evolution”, by Jon Lomberg, with drawings of an anatomically correct naked male and naked female, showing external organs. The person waving on the diagram was also changed; on the Pioneer plaque, the man is waving, while on the “Vertebrate evolution” image, the woman is waving."
+    }
+   ]
+  },
+  {
+   "id": "b14",
+   "type": "p",
+   "runs": [
+    {
+     "text": "The pulsar map and hydrogen molecule diagram are shared in common with the Pioneer plaque."
+    }
+   ]
+  },
+  {
+   "id": "b15",
+   "type": "p",
+   "runs": [
+    {
+     "text": "The 116 images (one used for calibration) are encoded in analogue form and composed of 512 vertical lines. The remainder of the record is audio, designed to be played at 16+2⁄3 revolutions per minute."
+    }
+   ]
+  },
+  {
+   "id": "b16",
+   "type": "p",
+   "runs": [
+    {
+     "text": "Jimmy Iovine, who was still early in his career as a music producer, served as sound engineer for the project at the recommendation of John Lennon, who was contacted to contribute but was unable to take part."
+    }
+   ]
+  },
+  {
+   "id": "b17",
+   "type": "p",
+   "runs": [
+    {
+     "text": "Sagan’s team wanted to include the Beatles 1969 song “Here Comes the Sun” on the record, but the record company EMI, which held the copyrights, declined. In the 1978 book "
+    },
+    {
+     "text": "Murmurs of Earth",
+     "em": true
+    },
+    {
+     "text": ", the failure to secure permission for the song is cited as one of the legal challenges faced by the team compiling the Voyager Golden Record. In the book, Sagan said that the Beatles favoured the idea, but “[they] did not own the copyright, and the legal status of the piece seemed too murky to risk.” When asked about the obstacle presented by EMI with regard to “Here Comes the Sun”, despite the artists’ wishes, Ann Druyan said in 2015: “Yeah, that was one of those cases of having to see the tragedy of our planet. Here’s a chance to send a piece of music into the distant future and distant time, and to give it this kind of immortality, and they’re worried about money... we got this telegram [from EMI] saying that it will be $50,000 per record for two records, and the entire Voyager record cost $18,000 to produce.” However, this was denied in 2017 by Ferris; in his recollection, “Here Comes the Sun” was not seriously considered for inclusion."
+    }
+   ]
+  },
+  {
+   "id": "b18",
+   "type": "p",
+   "runs": [
+    {
+     "text": "In July 2015, NASA uploaded the audio contents of the record to the audio streaming service SoundCloud."
+    }
+   ]
+  },
+  {
+   "id": "b19",
+   "type": "figure",
+   "runs": [
+    {
+     "text": "The cover of the record, which shows how to play it and where it came from"
+    }
+   ],
+   "src": "/samples/voyager-golden-record/2.webp",
+   "alt": "The cover of the record, which shows how to play it and where it came from"
+  },
+  {
+   "id": "b20",
+   "type": "p",
+   "runs": [
+    {
+     "text": "In the upper left-hand corner of the record cover is a drawing of the phonograph record and the stylus carried with it. The stylus is in the correct position to play the record from the beginning. Written around it in binary notation is the correct time of one rotation of the record, 3.6 seconds, expressed in time units of 0.70 billionths of a second, the time period associated with the radiation emitted or absorbed by a fundamental transition of the hydrogen atom. The drawing indicates that the record should be played from the outside in. Below this drawing is a side view of the record and stylus, with a binary number giving the time to play one side of the record: about an hour (more precisely, between 53 and 54 minutes)."
+    }
+   ]
+  },
+  {
+   "id": "b21",
+   "type": "p",
+   "runs": [
+    {
+     "text": "The information in the upper right-hand portion of the cover is designed to show how pictures are to be constructed from the recorded signals. The top drawing shows the typical signal that occurs at the start of a picture. The picture is made from this signal, which traces the picture as a series of vertical scan lines, similar to analog television (in which the picture is a series of horizontal lines). Picture lines 1, 2 and 3 are noted in binary numbers, and the duration of one of the “picture lines”, about 8 milliseconds, is noted. The drawing immediately below shows how these lines are to be drawn vertically, with staggered “interlace” to give the correct picture rendition. Immediately below this is a drawing of an entire picture raster, showing that there are 512 (2) vertical lines in a complete picture. Immediately below this is a replica of the first picture on the record to permit the recipients to verify that they are decoding the signals correctly. A circle was used in this picture to ensure that the recipients use the correct ratio of horizontal to vertical height in picture reconstruction. Color images were represented by three images in sequence, one each for red, green, and blue components of the image. A color image of the spectrum of the Sun was included for calibration purposes."
+    }
+   ]
+  },
+  {
+   "id": "b22",
+   "type": "p",
+   "runs": [
+    {
+     "text": "The drawing in the lower left-hand corner of the cover is the pulsar map previously sent as part of the plaques on Pioneers 10 and 11. It shows the location of the Solar System with respect to 14 pulsars, whose precise periods are given. The drawing containing two circles in the lower right-hand corner is a drawing of the hydrogen atom in its two lowest states, with a connecting line and digit 1 to indicate that the time interval associated with the transition from one state to the other is to be used as the fundamental time scale, both for the time given on the cover and in the decoded pictures."
+    }
+   ]
+  },
+  {
+   "id": "b23",
+   "type": "figure",
+   "runs": [
+    {
+     "text": "The record being prepared for Voyager 2 before launch"
+    }
+   ],
+   "src": "/samples/voyager-golden-record/3.webp",
+   "alt": "The record being prepared for Voyager 2 before launch"
+  },
+  {
+   "id": "b24",
+   "type": "p",
+   "runs": [
+    {
+     "text": "Blank records were provided by the Pyral S.A. of Créteil, France. CBS Records contracted the JVC Cutting Center in Boulder, Colorado to cut the lacquer masters that were then sent to the James G. Lee record-processing center in Gardena, California to cut and gold-plate eight Voyager records. After the records were plated they were mounted in aluminum containers and delivered to JPL."
+    }
+   ]
+  },
+  {
+   "id": "b25",
+   "type": "p",
+   "runs": [
+    {
+     "text": "The record is a copper disk 12 inches (30 cm) in diameter plated first with nickel and then gold. The record’s cover is aluminum and electroplated upon it is an ultra-pure sample of the isotope uranium-238. Uranium-238 has a half-life of 4.468 billion years. It is possible (e.g., via mass spectrometry) that a civilization that encounters the record will be able to use the ratio of remaining uranium to the other elements to determine the age of the record."
+    }
+   ]
+  },
+  {
+   "id": "b26",
+   "type": "p",
+   "runs": [
+    {
+     "text": "The records also had the inscription "
+    },
+    {
+     "text": "“To the makers of music: all worlds, all times”",
+     "em": true
+    },
+    {
+     "text": " hand-etched on its surface. The inscription is located in the dead wax or “run-out groove”, an area of the record between the label and playable surface. Since this was not in the original specifications, the record was initially rejected, to be replaced with a blank disc. Sagan later convinced the administrator to include the record as is."
+    }
+   ]
+  },
+  {
+   "id": "b27",
+   "type": "figure",
+   "runs": [
+    {
+     "text": "The record attached to the side of Voyager 1"
+    }
+   ],
+   "src": "/samples/voyager-golden-record/4.webp",
+   "alt": "The record attached to the side of Voyager 1"
+  },
+  {
+   "id": "b28",
+   "type": "p",
+   "runs": [
+    {
+     "text": "Voyager 1",
+     "em": true
+    },
+    {
+     "text": " was launched in 1977, passed the orbit of Pluto in 1990, and left the Solar System (in the sense of passing the termination shock) in November 2004. It is now in the Kuiper belt. In about 40,000 years, it and "
+    },
+    {
+     "text": "Voyager 2",
+     "em": true
+    },
+    {
+     "text": " will each come to within about 1.8 light-years of two separate stars: "
+    },
+    {
+     "text": "Voyager 1",
+     "em": true
+    },
+    {
+     "text": " will have approached star Gliese 445, located in the constellation Camelopardalis, and "
+    },
+    {
+     "text": "Voyager 2",
+     "em": true
+    },
+    {
+     "text": " will have approached star Ross 248, located in the constellation of Andromeda."
+    }
+   ]
+  },
+  {
+   "id": "b29",
+   "type": "p",
+   "runs": [
+    {
+     "text": "In May 2005, it was reported that "
+    },
+    {
+     "text": "Voyager 1",
+     "em": true
+    },
+    {
+     "text": " had entered the heliosheath, the region beyond the termination shock. The termination shock is where the solar wind, a thin stream of electrically charged gas blowing continuously outward from the Sun, is slowed by pressure from gas between the stars. At the termination shock, the solar wind slows abruptly from its average speed of 300-700 km/s (670,000-1,570,000 mph) and becomes denser and hotter."
+    }
+   ]
+  },
+  {
+   "id": "b30",
+   "type": "p",
+   "runs": [
+    {
+     "text": "In March 2012, "
+    },
+    {
+     "text": "Voyager 1",
+     "em": true
+    },
+    {
+     "text": " was over 17.9 billion kilometers (11.1 billion miles) from the Sun and traveling at a speed of 3.6 AU per year (approximately 61,000 km/h (38,000 mph)), while "
+    },
+    {
+     "text": "Voyager 2",
+     "em": true
+    },
+    {
+     "text": " was over 14.7 billion kilometers (9.1 billion miles) and moving at about 3.3 AU per year (approximately 56,000 km/h (35,000 mph))."
+    }
+   ]
+  },
+  {
+   "id": "b31",
+   "type": "p",
+   "runs": [
+    {
+     "text": "On September 12, 2013, NASA announced that "
+    },
+    {
+     "text": "Voyager 1",
+     "em": true
+    },
+    {
+     "text": " had left the heliosheath and entered interstellar space, although it still remains within the Sun’s gravitational sphere of influence."
+    }
+   ]
+  },
+  {
+   "id": "b32",
+   "type": "p",
+   "runs": [
+    {
+     "text": "Of the eleven instruments carried on "
+    },
+    {
+     "text": "Voyager 1",
+     "em": true
+    },
+    {
+     "text": ", four were still operational and continued to send back data as of 2023, and it was expected that at least one science instrument would remain operational through 2025 and that engineering data could be transmitted for several more years after that."
+    }
+   ]
+  },
+  {
+   "id": "b33",
+   "type": "p",
+   "runs": [
+    {
+     "text": "Most of the images used on the record (reproduced in black and white), together with information about its compilation, can be found in the 1978 book "
+    },
+    {
+     "text": "Murmurs of Earth: The Voyager Interstellar Record",
+     "em": true
+    },
+    {
+     "text": " by Carl Sagan, F. D. Drake, Ann Druyan, Timothy Ferris, Jon Lomberg, and Linda Salzman. A CD-ROM version was issued by Warner New Media in 1992. Author Ann Druyan, who later married Carl Sagan, wrote about the Voyager Record in the epilogue of Sagan’s final book "
+    },
+    {
+     "text": "Billions and Billions",
+     "em": true
+    },
+    {
+     "text": " (1997)."
+    }
+   ]
+  },
+  {
+   "id": "b34",
+   "type": "p",
+   "runs": [
+    {
+     "text": "To celebrate the 40th anniversary of the record, Ozma Records launched a Kickstarter project to release the record contents in LP format as part of a box set also containing a hardcover book, turntable slipmat, and art print. The Kickstarter was successfully funded with over $1.4 million raised. Ozma Records then produced another edition of the three-disc LP vinyl record box set that also includes the audio content of the Golden Record, softcover book containing the images encoded on the record, images sent back by "
+    },
+    {
+     "text": "Voyager",
+     "em": true
+    },
+    {
+     "text": ", commentary from Ferris, art print, turntable slipmat, and a collector’s box. This edition was released in February 2018 along with a 2xCD-Book edition. In January 2018, Ozma Records’ "
+    },
+    {
+     "text": "Voyager Golden Record; 40th Anniversary Edition",
+     "em": true
+    },
+    {
+     "text": " won a Grammy Award for best boxed or limited-edition package."
+    }
+   ]
+  },
+  {
+   "id": "b35",
+   "type": "p",
+   "runs": [
+    {
+     "text": "Three records were initially planned, one each for Voyagers 1 and 2 and one more as a backup. However, after the launches, NASA made plans to increase the number of extra records to 10. Various sources have indicated that as many as 14 of these “original duplicates” may have been actually produced, but a total of 10 have been identified. These records are held at locations including the United Nations in New York, the Library of Congress, and the Smithsonian. One record was given to President Carter, which may be the same record now held at NASA Headquarters. The original backup record is displayed at the Jet Propulsion Laboratory."
+    }
+   ]
+  }
+ ]
+}

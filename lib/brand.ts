@@ -4,6 +4,9 @@ export const BRAND = {
   togetherUrl: "https://togetherai.link/?utm_source=gloss&utm_medium=referral&utm_campaign=example-app",
   keysUrl: "https://api.together.ai/settings/api-keys",
   modelsUrl: "https://www.together.ai/models",
+  /** The open-source repository, owner and name as GitHub writes them. */
+  repo: "Nutlope/gloss",
+  repoUrl: "https://github.com/Nutlope/gloss",
 } as const;
 
 

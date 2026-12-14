@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Your Together key</title>
+    <link rel="icon" href="icons/32.png" />
+    <style>
+      @font-face { font-family: "Gloss Serif"; font-weight: 400 500; src: url(fonts/newsreader.woff2) format("woff2"); }
+      @font-face { font-family: "Gloss Sans"; font-weight: 400 600; src: url(fonts/schibsted.woff2) format("woff2"); }
+      :root {
+        --bg: #f6f3ec; --raised: #fcfaf6; --sunk: #ede8dd; --ink: #1d1b18; --ink-2: #4b463f; --ink-3: #857e72; --ink-4: #aba394;
+        --rule: #e5dfd2; --rule-strong: #d3cab8; --pen: #c1401b; --pen-text: #a9361a; --good: #3f7d4e;
+        color-scheme: light;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #151412; --raised: #1d1b18; --sunk: #2a2723; --ink: #e9e3d6; --ink-2: #b6ae9e; --ink-3: #878073; --ink-4: #5b564d;
+          --rule: #2f2c28; --rule-strong: #3e3a34; --pen: #ef7a50; --pen-text: #f28b65; --good: #79b98a;
+          color-scheme: dark;
+        }
+      }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body { height: 100%; }
+      body { background: var(--bg); color: var(--ink); font: 14px/1.5 "Gloss Sans", ui-sans-serif, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+      main { max-width: 420px; margin: 0 auto; padding: 28px 24px 24px; }
+      header { display: flex; align-items: center; gap: 10px; }
+      header img { width: 26px; height: 26px; border-radius: 7px; }
+      h1 { font: 500 24px/1.15 "Gloss Serif", Georgia, serif; letter-spacing: -0.01em; }
+      .card { margin-top: 20px; padding: 16px 18px; background: var(--raised); border: 1px solid var(--rule); border-radius: 14px; }
+      .row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+      .row b { font-weight: 500; }
+      .left { font-size: 13px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+      .low .left { color: var(--pen-text); }
+      .meter { display: block; margin-top: 10px; height: 4px; border-radius: 4px; background: var(--sunk); overflow: hidden; }
+      .meter span { display: block; height: 100%; width: 0; border-radius: 4px; background: var(--pen); transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+      .note { margin-top: 8px; font-size: 12.5px; color: var(--ink-3); }
+      .own { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+      .own i { width: 7px; height: 7px; border-radius: 99px; background: var(--good); }
+      label { display: block; margin-top: 22px; font-size: 13px; font-weight: 500; color: var(--ink-2); }
+      .field { margin-top: 8px; display: flex; gap: 8px; }
+      input { flex: 1; min-width: 0; height: 40px; padding: 0 14px; border: 1px solid var(--rule-strong); border-radius: 10px; background: var(--raised); color: var(--ink); font: inherit; font-size: 14px; letter-spacing: 0.02em; outline: none; }
+      input:focus { border-color: var(--pen); }
+      button { height: 40px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--ink); color: var(--raised); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
+      button:disabled { opacity: 0.6; cursor: default; }
+      button.quiet { height: auto; padding: 0; background: none; color: var(--ink-2); font-size: 13px; text-decoration: underline; text-decoration-color: var(--rule-strong); text-underline-offset: 3px; }
+      .msg { margin-top: 10px; min-height: 20px; font-size: 13px; }
+      .msg.bad { color: var(--pen-text); }
+      .msg.good { color: var(--good); }
+      .help { margin-top: 18px; font-size: 13px; color: var(--ink-3); }
+      a { color: var(--pen-text); text-underline-offset: 3px; }
+      [hidden] { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <img src="icons/128.png" alt="" />
+        <h1>Your Together key</h1>
+      </header>
+
+      <section class="card" id="freeCard" hidden>
+        <div class="row"><b>Free reading today</b><span class="left" id="left"></span></div>
+        <span class="meter" aria-hidden="true"><span id="bar"></span></span>
+        <p class="note" id="note"></p>
+      </section>
+
+      <section class="card" id="ownCard" hidden>
+        <div class="row">
+          <span class="own"><i></i>Using your key, with no daily limit</span>
+          <button class="quiet" id="remove" type="button">Remove</button>
+        </div>
+      </section>
+
+      <form id="form">
+        <label for="key" id="label">Paste your key to keep reading, with no limit</label>
+        <div class="field">
+          <input type="password" id="key" placeholder="tgp_v1_..." autocomplete="off" spellcheck="false" />
+          <button id="save" type="submit">Save</button>
+        </div>
+        <p class="msg" id="msg" role="status"></p>
+      </form>
+
+      <p class="help">No key yet? <a href="https://api.together.ai/settings/api-keys" target="_blank" rel="noopener">Get one on Together AI</a>. It stays in this browser and goes only to Gloss.</p>
+    </main>
+    <script src="key.js"></script>
+  </body>
+</html>

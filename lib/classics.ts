@@ -23,10 +23,5 @@ export const CLASSICS: Classic[] = [
 ];
 
 export const classicCover = (c: Classic) => `/library/covers/${c.key}.webp`;
-
-/** The bundled samples, shelved: where each goes, and its cover. */
-export const SAMPLE_SHELF: Record<string, { topic: TopicKey; cover: string }> = {
-  "on-a-piece-of-chalk": { topic: "science", cover: "/library/covers/on-a-piece-of-chalk.webp" },
-  "on-thinking-for-oneself": { topic: "philosophy", cover: "/library/covers/on-thinking-for-oneself.webp" },
-  "walden-reading": { topic: "learning", cover: "/library/covers/walden-reading.webp" },
-};
+/** A 200px copy, for the five fanned out on the library's starter card. */
+export const classicThumb = (c: Classic) => `/library/covers/thumbs/${c.key}.webp`;

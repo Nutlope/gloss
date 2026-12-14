@@ -1,16 +1,16 @@
 "use client";
 
-import { useAuth } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { TopBar } from "@/components/ui/TopBar";
-import { wordCount, type Article } from "@/lib/article";
+import type { Article } from "@/lib/article";
 import { importFromFile, importFromText, importFromUrl, keep, looksLikeUrl } from "@/lib/import";
 import { hideSample, useLibraryPrefs } from "@/lib/library-prefs";
 import { normalizeUrl } from "@/lib/links";
-import { SAMPLES } from "@/lib/samples";
+import { SAMPLE_META } from "@/lib/sample-meta";
 import { applySettings } from "@/lib/settings";
 import { useStore } from "@/lib/store";
+import { ExtensionChip } from "./ExtensionChip";
 import { Hero } from "./Hero";
 import { HomeBelow } from "./HomeBelow";
 import { ImportBar, type Busy } from "./ImportBar";
@@ -19,11 +19,8 @@ import { LibraryLine, type Saved } from "./LibraryLine";
 import { ShelfSheet, type ShelfItem } from "./ShelfSheet";
 
 /** One screen: a headline that shows what it does, a place to paste, and your shelf. */
-export function Landing({ signedIn: signedInAtLoad = false }: { signedIn?: boolean }) {
+export function Landing() {
   const router = useRouter();
-  // Known on the server at load, so a signed-in reader never sees the demo flash; then live, for a sign-in from this page.
-  const { isLoaded, isSignedIn } = useAuth();
-  const signedIn = isLoaded ? Boolean(isSignedIn) : signedInAtLoad;
   const hydrate = useStore((s) => s.hydrate);
   const hydrated = useStore((s) => s.hydrated);
   const library = useStore((s) => s.library);
@@ -40,7 +37,6 @@ export function Landing({ signedIn: signedInAtLoad = false }: { signedIn?: boole
   const [pasteOpen, setPasteOpen] = useState(false);
   const [saved, setSaved] = useState<Saved | null>(null);
   const [dragging, setDragging] = useState(false);
-  const [leaving, setLeaving] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const dragDepth = useRef(0);
@@ -50,11 +46,16 @@ export function Landing({ signedIn: signedInAtLoad = false }: { signedIn?: boole
     applySettings(useStore.getState().settings);
   }, [hydrate]);
 
-  // Leave with a soft fade, so the page turns rather than cuts.
+  // A link handed in by the extension can ask for the text explained simply (?simple=plain|five).
+  const handedLevel = useRef<string | null>(null);
+
+  // Straight to the reader: no fade to wait through.
   const go = useCallback(
     (id: string, hl?: string) => {
-      setLeaving(true);
-      setTimeout(() => router.push(`/read/${id}${hl ? `?hl=${hl}` : ""}`), 240);
+      const q = new URLSearchParams();
+      if (hl) q.set("hl", hl);
+      if (handedLevel.current) q.set("simple", handedLevel.current);
+      router.push(`/read/${id}${q.size ? `?${q}` : ""}`);
     },
     [router]
   );
@@ -109,6 +110,8 @@ export function Landing({ signedIn: signedInAtLoad = false }: { signedIn?: boole
     const later = q.has("save");
     const raw = (q.get("save") ?? q.get("url") ?? "").trim();
     if (!raw) return;
+    const level = q.get("simple");
+    if (level === "plain" || level === "five") handedLevel.current = level;
     // Off the address bar, so a reload or a shared screenshot does not import it again.
     window.history.replaceState(null, "", "/");
     if (!looksLikeUrl(raw)) return setError("That does not look like a link.");
@@ -216,12 +219,13 @@ export function Landing({ signedIn: signedInAtLoad = false }: { signedIn?: boole
       sample: false,
       touched: (hydrated ? progress[x.id]?.at : 0) || x.addedAt,
     }));
-    const samples = SAMPLES.filter((a) => !hiddenSamples.includes(a.id)).map((a) => ({
+    // The featured samples, and an older one only for whoever started it.
+    const samples = SAMPLE_META.filter((a) => !hiddenSamples.includes(a.id) && (a.featured || p(a.id) > 0)).map((a) => ({
       id: a.id,
       title: a.title,
-      byline: [a.author?.split(" ").slice(-1)[0], a.published].filter(Boolean).join(", "),
+      byline: a.published ? `${a.author.split(" ").slice(-1)[0]}, ${a.published}` : "Wikipedia",
       dek: a.dek,
-      words: wordCount(a),
+      words: a.words,
       pct: p(a.id),
       glosses: g(a.id),
       sample: true,
@@ -233,13 +237,13 @@ export function Landing({ signedIn: signedInAtLoad = false }: { signedIn?: boole
   }, [library, progress, glosses, hydrated, hiddenSamples]);
 
   return (
-    <div className={`landing relative z-[1] flex min-h-dvh flex-col transition-[opacity,filter,transform] duration-300 ease-[var(--ease-out)] ${leaving ? "scale-[0.995] opacity-0 blur-[2px]" : ""}`}>
+    <div className="landing relative z-[1] flex min-h-dvh flex-col">
       <TopBar />
 
       {/* One screen: the headline and the link bar centred in the room above, and the desk at the foot. */}
       <main className="relative flex flex-1 flex-col pb-[clamp(20px,4vh,44px)]">
-        <div className="flex flex-1 flex-col justify-center pb-[clamp(16px,3vh,36px)] pt-[clamp(28px,8vh,96px)]">
-          <Hero>
+        <div className="flex flex-1 flex-col justify-center pb-[clamp(16px,3vh,36px)] pt-[clamp(16px,5vh,96px)]">
+          <Hero above={<ExtensionChip />}>
             <ImportBar
               ref={inputRef}
               url={url}
@@ -251,11 +255,12 @@ export function Landing({ signedIn: signedInAtLoad = false }: { signedIn?: boole
               onSave={(u) => fromUrl(u, true)}
               onPickFile={() => fileRef.current?.click()}
               onPasteText={() => setPasteOpen(true)}
+              onPasteBlock={fromText}
             />
             <LibraryLine saved={saved} />
           </Hero>
         </div>
-        <HomeBelow signedIn={signedIn} />
+        <HomeBelow />
       </main>
 
       <ShelfSheet

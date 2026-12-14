@@ -19,6 +19,8 @@ export type Block = {
   alt?: string;
   rows?: string[][];
   head?: boolean;
+  /** A figure that is a video: where it plays (a YouTube or Vimeo page). Its src is the poster frame, when there is one. */
+  video?: string;
   /** The PDF page it came from, so one page can be read again and swapped in alone. */
   page?: number;
 };
@@ -89,12 +91,17 @@ export function undash(s: string): string {
 
 const SMALL_WORDS = new Set(["a", "an", "and", "as", "at", "but", "by", "for", "from", "in", "into", "nor", "of", "on", "or", "over", "the", "to", "up", "via", "vs", "with"]);
 
-/** True for text that is mostly capitals, like a PDF title or a shouting headline. */
+/**
+ * True for text that is mostly capitals, like a PDF title or a shouting
+ * headline. A heading made only of short acronyms ("PHP >= 5.4.0 RCE") is
+ * not shouting: at least one capitalised word must be five letters or more.
+ */
 export function isShouting(s: string): boolean {
   const letters = s.replace(/[^A-Za-z\u00C0-\u024F]/g, "");
   if (letters.length < 4) return false;
   const upper = letters.replace(/[^A-Z\u00C0-\u00DE]/g, "").length;
-  return upper / letters.length > 0.72;
+  if (upper / letters.length <= 0.72) return false;
+  return /[A-Z\u00C0-\u00DE]{5,}/.test(s);
 }
 
 /** Title case that leaves the small words small. Keeps string length, so anchors stay valid. */

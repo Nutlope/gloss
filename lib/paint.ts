@@ -3,6 +3,7 @@
  * wrote, as a two-colour risograph print in its topic's inks. The title is
  * never in the prompt, or the model letters it onto the picture.
  */
+import "server-only";
 
 import { TOPIC, type TopicKey } from "./library";
 import { APP_UA } from "./together";
@@ -25,7 +26,7 @@ export async function paintCover(req: { scene: string; topic: TopicKey; apiKey?:
       method: "POST",
       signal: req.signal,
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}`, "User-Agent": APP_UA },
-      body: JSON.stringify({ model: MODEL, prompt, width: SIZE, height: SIZE, n: 1, response_format: "base64", prompt_upsampling: false }),
+      body: JSON.stringify({ model: MODEL, prompt, width: SIZE, height: SIZE, n: 1, response_format: "base64" }),
     });
   } catch (e) {
     return { ok: false, error: `Could not reach Together: ${String(e)}` };

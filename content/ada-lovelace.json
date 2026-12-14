@@ -1,0 +1,589 @@
+{
+ "id": "ada-lovelace",
+ "title": "Ada Lovelace",
+ "author": "Wikipedia contributors",
+ "dek": "How the daughter of Lord Byron wrote the first published computer program in 1843, and saw that machines could do more than count.",
+ "source": "Wikipedia (text CC BY-SA 4.0, pictures public domain)",
+ "sourceUrl": "https://en.wikipedia.org/wiki/Ada_Lovelace",
+ "image": "/samples/ada-lovelace/1.webp",
+ "blocks": [
+  {
+   "id": "b1",
+   "type": "figure",
+   "runs": [
+    {
+     "text": "Ada Lovelace in 1843, in a daguerreotype by Antoine Claudet"
+    }
+   ],
+   "src": "/samples/ada-lovelace/1.webp",
+   "alt": "Ada Lovelace in 1843, in a daguerreotype by Antoine Claudet"
+  },
+  {
+   "id": "b2",
+   "type": "p",
+   "runs": [
+    {
+     "text": "Augusta Ada King, Countess of Lovelace",
+     "strong": true
+    },
+    {
+     "text": " (née "
+    },
+    {
+     "text": "Byron",
+     "strong": true
+    },
+    {
+     "text": "; 10 December 1815-27 November 1852), also known as "
+    },
+    {
+     "text": "Ada Lovelace",
+     "strong": true
+    },
+    {
+     "text": ", was an English mathematician and writer chiefly known for work on Charles Babbage’s proposed mechanical general-purpose computer, the analytical engine. She was the first to recognise the machine had applications beyond pure calculation. Lovelace is often considered the first computer programmer."
+    }
+   ]
+  },
+  {
+   "id": "b3",
+   "type": "p",
+   "runs": [
+    {
+     "text": "Lovelace was the only legitimate child of poet Lord Byron and reformer Anne Isabella Milbanke. Lord Byron separated from his wife a month after Ada was born, and died when she was eight. Although often ill in childhood, Lovelace pursued her studies assiduously. She married William King in 1835. King was a Baron, and was created Viscount Ockham and 1st Earl of Lovelace in 1838. The name Lovelace was chosen because Ada was descended from the extinct Baron Lovelaces. The title given to her husband thus made Ada the Countess of Lovelace."
+    }
+   ]
+  },
+  {
+   "id": "b4",
+   "type": "p",
+   "runs": [
+    {
+     "text": "Lovelace’s educational and social exploits brought her into contact with scientists such as Andrew Crosse, Charles Babbage, David Brewster, Charles Wheatstone and Michael Faraday, and the author Charles Dickens, contacts which she used to further her education. Lovelace described her approach as “poetical science” and herself as an “Analyst (& Metaphysician)”."
+    }
+   ]
+  },
+  {
+   "id": "b5",
+   "type": "p",
+   "runs": [
+    {
+     "text": "At age 18, Lovelace’s mathematical talents led her to a long working relationship and friendship with fellow British mathematician Charles Babbage. She was particularly interested in Babbage’s work on the analytical engine. Lovelace first met him on 5 June 1833, when she and her mother attended one of Charles Babbage’s Saturday night soirées with their mutual friend, and Lovelace’s private tutor, Mary Somerville. Though Babbage’s analytical engine was never constructed and did not influence the invention of electronic computers, it has been recognised as a Turing-complete general-purpose computer, which anticipated the essential features of a modern electronic computer. Babbage is therefore known as the “father of computers,” and Lovelace is credited with several computing “firsts” for her collaboration with him. Lovelace translated "
+    },
+    {
+     "text": "an article",
+     "href": "https://en.wikisource.org/wiki/Scientific%20Memoirs/3/Sketch%20of%20the%20Analytical%20Engine%20invented%20by%20Charles%20Babbage,%20Esq."
+    },
+    {
+     "text": " by the military engineer Luigi Menabrea about the analytical engine, supplementing it with "
+    },
+    {
+     "text": "seven long explanatory notes",
+     "href": "https://en.wikisource.org/wiki/Scientific%20Memoirs/3/Sketch%20of%20the%20Analytical%20Engine%20invented%20by%20Charles%20Babbage,%20Esq./Notes%20by%20the%20Translator"
+    },
+    {
+     "text": ". These described a method of using the machine to calculate Bernoulli numbers which is often called the first published computer program."
+    }
+   ]
+  },
+  {
+   "id": "b6",
+   "type": "p",
+   "runs": [
+    {
+     "text": "She developed a vision of the capability of computers to go beyond mere calculating or number-crunching, while many others, including Babbage, focused only on those capabilities. Lovelace was the first to point out the possibility of encoding information besides mere arithmetical figures, such as music, and manipulating it with such a machine. Her mindset of “poetical science” led her to ask questions about the analytical engine, examining how individuals and society relate to technology as a collaborative tool. Ada is widely commemorated, including in the names of a programming language, roads, buildings and institutes, as well as programmes, lectures and courses. There are plaques, statues, paintings, literary and non-fiction works about her."
+    }
+   ]
+  },
+  {
+   "id": "b7",
+   "type": "h2",
+   "runs": [
+    {
+     "text": "Biography"
+    }
+   ]
+  },
+  {
+   "id": "b8",
+   "type": "h3",
+   "runs": [
+    {
+     "text": "Childhood"
+    }
+   ]
+  },
+  {
+   "id": "b9",
+   "type": "p",
+   "runs": [
+    {
+     "text": "Lord Byron expected his child to be a “glorious boy” and was disappointed when Lady Byron gave birth to a girl. The child was named after Byron’s half-sister, Augusta Leigh, and was called “Ada” by Byron himself. On 16 January 1816, at Lord Byron’s command, Lady Byron left for her parents’ home at Kirkby Mallory, taking their five-week-old daughter with her. Although English law at the time granted full custody of children to the father in cases of separation, Lord Byron made no attempt to claim his parental rights, but did request that his sister keep him informed of Ada’s welfare."
+    }
+   ]
+  },
+  {
+   "id": "b10",
+   "type": "p",
+   "runs": [
+    {
+     "text": "On 21 April, Lord Byron signed the deed of separation, although very reluctantly, and left England for good a few days later. Aside from an acrimonious separation, Lady Byron continued throughout her life to make allegations about her husband’s immoral behaviour. This set of events made Lovelace infamous in Victorian society. Ada did not have a relationship with her father. He died in April 1824 when she was eight years old. Her mother was the only significant parental figure in her life. Lovelace was not shown the family portrait of her father until her 20th birthday."
+    }
+   ]
+  },
+  {
+   "id": "b11",
+   "type": "figure",
+   "runs": [
+    {
+     "text": "Ada Byron, aged seven, by Alfred d’Orsay, 1822"
+    }
+   ],
+   "src": "/samples/ada-lovelace/2.webp",
+   "alt": "Ada Byron, aged seven, by Alfred d’Orsay, 1822"
+  },
+  {
+   "id": "b12",
+   "type": "p",
+   "runs": [
+    {
+     "text": "Lovelace did not have a close relationship with her mother. She was often left in the care of her maternal grandmother Judith, Hon. Lady Milbanke, who doted on her. However, because of societal attitudes of the time (which favoured the husband in any separation, with the welfare of any child acting as mitigation), Lady Byron had to present herself as a loving mother to the rest of society. This included writing anxious letters to Lady Milbanke about her daughter’s welfare, with a cover note saying to retain the letters in case she had to use them to show maternal concern. In one letter to Lady Milbanke, she referred to her daughter as “it”: “I talk to it for your satisfaction, not my own, and shall be very glad when you have it under your own.” Lady Byron had her teenage daughter watched by close friends for any sign of moral deviation. Lovelace dubbed these observers the “Furies” and later complained they exaggerated and invented stories about her."
+    }
+   ]
+  },
+  {
+   "id": "b13",
+   "type": "p",
+   "runs": [
+    {
+     "text": "Lovelace was often ill, beginning in early childhood. At the age of eight, she experienced headaches that obscured her vision. In June 1829, she was paralyzed after a bout of measles. She was subjected to continuous bed rest for nearly a year, something which may have extended her period of disability. By 1831, she was able to walk with crutches. Despite the illnesses, she developed her mathematical and technological skills."
+    }
+   ]
+  },
+  {
+   "id": "b14",
+   "type": "quote",
+   "runs": [
+    {
+     "text": "When Ada was twelve years old, this future “Lady Fairy”, as Charles Babbage affectionately called her, decided she wanted to fly. Ada Byron went about the project methodically, thoughtfully, with imagination and passion. Her first step, in February 1828, was to construct wings. She investigated different material and sizes. She considered various materials for the wings: paper, oilsilk, wires, and feathers. She examined the anatomy of birds to determine the right proportion between the wings and the body. She decided to write a book, "
+    },
+    {
+     "text": "Flyology,",
+     "em": true
+    },
+    {
+     "text": " illustrating, with plates, some of her findings. She decided what equipment she would need; for example, a compass, to “cut across the country by the most direct road”, so that she could surmount mountains, rivers, and valleys. Her final step was to integrate steam with the “art of flying”."
+    }
+   ]
+  },
+  {
+   "id": "b15",
+   "type": "p",
+   "runs": [
+    {
+     "text": "Ada Byron had an affair with a tutor in early 1833. She tried to elope with him after she was caught, but the tutor’s relatives recognised her and contacted her mother. Lady Byron and her friends covered the incident up to prevent a public scandal. Lovelace never met her younger half-sister, Allegra, the daughter of Lord Byron and Claire Clairmont. Allegra died in 1822 at the age of five. Lovelace did have some contact with Elizabeth Medora Leigh, the daughter of Byron’s half-sister Augusta Leigh, who purposely avoided Lovelace as much as possible when introduced at court."
+    }
+   ]
+  },
+  {
+   "id": "b16",
+   "type": "h3",
+   "runs": [
+    {
+     "text": "Adult years"
+    }
+   ]
+  },
+  {
+   "id": "b17",
+   "type": "figure",
+   "runs": [
+    {
+     "text": "Watercolour portrait of Ada, Countess of Lovelace, around 1840"
+    }
+   ],
+   "src": "/samples/ada-lovelace/3.webp",
+   "alt": "Watercolour portrait of Ada, Countess of Lovelace, around 1840"
+  },
+  {
+   "id": "b18",
+   "type": "p",
+   "runs": [
+    {
+     "text": "Lovelace became close friends with her tutor Mary Somerville, who introduced her to Charles Babbage in 1833. She had a strong respect and affection for Somerville, and they corresponded for many years. Other acquaintances included the scientists Andrew Crosse, Sir David Brewster, Charles Wheatstone, Michael Faraday and the author Charles Dickens. She was presented at Court at the age of seventeen “and became a popular belle of the season” in part because of her “brilliant mind”. By 1834 Ada was a regular at Court and started attending various events. She danced often and was able to charm many people, and was described by most people as being dainty, although John Hobhouse, Byron’s friend, described her as “a large, coarse-skinned young woman but with something of my friend’s features, particularly the mouth”. This description followed their meeting on 24 February 1834 in which Ada made it clear to Hobhouse that she did not like him, probably due to her mother’s influence, which led her to dislike all of her father’s friends. This first impression was not to last, and they later became friends."
+    }
+   ]
+  },
+  {
+   "id": "b19",
+   "type": "p",
+   "runs": [
+    {
+     "text": "On 8 July 1835, she married William, 8th Baron King, becoming Lady King. They had three homes: Ockham Park, Surrey; a Scottish estate on Loch Torridon in Ross-shire; and a house in London. They spent their honeymoon at Ashley Combe near Porlock Weir, Somerset, which had been built as a hunting lodge in 1799 and was improved by King in preparation for their honeymoon. It later became their summer retreat and was further improved during this time. From 1845, the family’s main house was Horsley Towers, built in the Tudorbethan fashion by the architect of the Houses of Parliament, Charles Barry, and later greatly enlarged to Lovelace’s own designs."
+    }
+   ]
+  },
+  {
+   "id": "b20",
+   "type": "p",
+   "runs": [
+    {
+     "text": "They had three children: Byron (born 1836); Anne Isabella (called Annabella, born 1837); and Ralph Gordon (born 1839). Immediately after the birth of Annabella, Lady King experienced “a tedious and suffering illness, which took months to cure”. Ada was a descendant of the extinct Barons Lovelace and in 1838, her husband was made Earl of Lovelace and Viscount Ockham, meaning Ada became the Countess of Lovelace. In 1843-44, Ada’s mother assigned William Benjamin Carpenter to teach Ada’s children and to act as a “moral” instructor for Ada. He quickly fell for her and encouraged her to express any frustrated affections, claiming that his marriage meant he would never act in an “unbecoming” manner. When it became clear that Carpenter was trying to start an affair, Ada cut it off."
+    }
+   ]
+  },
+  {
+   "id": "b21",
+   "type": "h3",
+   "runs": [
+    {
+     "text": "Education"
+    }
+   ]
+  },
+  {
+   "id": "b22",
+   "type": "p",
+   "runs": [
+    {
+     "text": "From 1832, when she was seventeen, her mathematical abilities began to emerge, and her interest in mathematics dominated the majority of her adult life. Her mother’s obsession with rooting out any of the insanity of which she accused Byron was one of the reasons that Ada was taught mathematics from an early age. She was privately educated in mathematics and science by William Frend, William King, and Mary Somerville, the noted 19th-century researcher and scientific author. In the 1840s, the mathematician Augustus De Morgan extended her “much help in her mathematical studies” including study of advanced calculus topics including the “numbers of Bernoulli” (that formed her celebrated algorithm for Babbage’s Analytical Engine). In a letter to Lady Byron, De Morgan suggested that Ada’s skill in mathematics might lead her to become “an original mathematical investigator, perhaps of first-rate eminence”."
+    }
+   ]
+  },
+  {
+   "id": "b23",
+   "type": "p",
+   "runs": [
+    {
+     "text": "Lovelace often questioned basic assumptions through integrating poetry and science. Whilst studying differential calculus, she wrote to De Morgan:"
+    }
+   ]
+  },
+  {
+   "id": "b24",
+   "type": "quote",
+   "runs": [
+    {
+     "text": "I may remark that the curious transformations many formulae can undergo, the unsuspected and to a beginner apparently impossible identity of forms exceedingly dissimilar at first sight, is I think one of the chief difficulties in the early part of mathematical studies. I am often reminded of certain sprites and fairies one reads of, who are at one’s elbows in "
+    },
+    {
+     "text": "one",
+     "em": true
+    },
+    {
+     "text": " shape now, and the next minute in a form most dissimilar."
+    }
+   ]
+  },
+  {
+   "id": "b25",
+   "type": "p",
+   "runs": [
+    {
+     "text": "Lovelace believed that intuition and imagination were critical to effectively applying mathematical and scientific concepts. She valued metaphysics as much as mathematics, viewing both as tools for exploring “the unseen worlds around us”."
+    }
+   ]
+  },
+  {
+   "id": "b26",
+   "type": "h2",
+   "runs": [
+    {
+     "text": "Work"
+    }
+   ]
+  },
+  {
+   "id": "b27",
+   "type": "p",
+   "runs": [
+    {
+     "text": "Throughout her life, Lovelace was strongly interested in scientific developments and fads of the day, including phrenology and mesmerism. After her work with Babbage, Lovelace continued to work on other projects. In 1844, she commented to a friend Woronzow Greig about her desire to create a mathematical model for how the brain gives rise to thoughts and nerves to feelings (“a calculus of the nervous system”). She never achieved this, however. In part, her interest in the brain came from a long-running preoccupation, inherited from her mother, about her “potential” madness. As part of her research into this project, she visited the electrical engineer Andrew Crosse in 1844 to learn how to carry out electrical experiments. In the same year, she wrote a review of a paper by Baron Karl von Reichenbach, "
+    },
+    {
+     "text": "Researches on Magnetism",
+     "em": true
+    },
+    {
+     "text": ", but this was not published and does not appear to have progressed past the first draft. In 1851, the year before her cancer struck, she wrote to her mother mentioning “certain productions” she was working on regarding the relation of maths and music."
+    }
+   ]
+  },
+  {
+   "id": "b28",
+   "type": "figure",
+   "runs": [
+    {
+     "text": "Portrait by Margaret Sarah Carpenter, 1836"
+    }
+   ],
+   "src": "/samples/ada-lovelace/4.webp",
+   "alt": "Portrait by Margaret Sarah Carpenter, 1836"
+  },
+  {
+   "id": "b29",
+   "type": "p",
+   "runs": [
+    {
+     "text": "Lovelace first met Charles Babbage in June 1833, through their mutual friend Mary Somerville. Later that month, Babbage invited Lovelace to see the prototype for his difference engine. She became fascinated with the machine and used her relationship with Somerville to visit Babbage as often as she could. Babbage was impressed by Lovelace’s intellect and analytic skills. He called her “The Enchantress of Number”. In 1843, he wrote to her:"
+    }
+   ]
+  },
+  {
+   "id": "b30",
+   "type": "quote",
+   "runs": [
+    {
+     "text": "Forget this world and all its troubles and if possible its multitudinous Charlatans, every thing in short but the Enchantress of Number."
+    }
+   ]
+  },
+  {
+   "id": "b31",
+   "type": "h3",
+   "runs": [
+    {
+     "text": "Babbage’s lecture, Menabrea’s French transcription, Lovelace’s translation and Notes A-G"
+    }
+   ]
+  },
+  {
+   "id": "b32",
+   "type": "p",
+   "runs": [
+    {
+     "text": "In 1840, Babbage was invited to give a seminar at the University of Turin about his Analytical Engine. Luigi Menabrea, a young Italian engineer and the future Prime Minister of Italy, transcribed Babbage’s lecture into French, and this transcript was subsequently published in the "
+    },
+    {
+     "text": "Bibliothèque universelle de Genève",
+     "em": true
+    },
+    {
+     "text": " in October 1842. Babbage’s friend Charles Wheatstone commissioned Lovelace to translate Menabrea’s paper into English."
+    }
+   ]
+  },
+  {
+   "id": "b33",
+   "type": "p",
+   "runs": [
+    {
+     "text": "During a nine-month period in 1842-43, Lovelace translated Menabrea’s article. She augmented the paper with seven notes, A to G, about three times longer than the translation. The translation and notes were then published in the September 1843 edition of Taylor’s "
+    },
+    {
+     "text": "Scientific Memoirs",
+     "em": true
+    },
+    {
+     "text": " under her initials "
+    },
+    {
+     "text": "AAL",
+     "em": true
+    },
+    {
+     "text": "."
+    }
+   ]
+  },
+  {
+   "id": "b34",
+   "type": "p",
+   "runs": [
+    {
+     "text": "Explaining the Analytical Engine’s function was a difficult task; many other scientists did not grasp the concept and the British establishment had shown little interest in it. Lovelace’s notes even had to explain how the Analytical Engine differed from the original Difference Engine. Her work was well received at the time; the scientist Michael Faraday described himself as a supporter of her writing."
+    }
+   ]
+  },
+  {
+   "id": "b35",
+   "type": "h3",
+   "runs": [
+    {
+     "text": "Babbage’s preface"
+    }
+   ]
+  },
+  {
+   "id": "b36",
+   "type": "p",
+   "runs": [
+    {
+     "text": "Lovelace and Babbage had a minor falling out when the papers were published, when he tried to leave his own statement (criticising the government’s treatment of his Engine) as an unsigned preface, which could have been mistakenly interpreted as a joint declaration. When Taylor’s "
+    },
+    {
+     "text": "Scientific Memoirs",
+     "em": true
+    },
+    {
+     "text": " ruled that the statement should be signed, Babbage wrote to Lovelace asking her to withdraw the paper. This was the first that she knew he was leaving it unsigned, and she wrote back refusing to withdraw the paper. The historian Benjamin Woolley theorised that “His actions suggested he had so enthusiastically sought Ada’s involvement, and so happily indulged her... because of her ‘celebrated name’.” Their friendship recovered, and they continued to correspond. On 12 August 1851, when she was dying of cancer, Lovelace wrote to him asking him to be her executor, though this letter did not give him the necessary legal authority. Part of the terrace at Worthy Manor was known as "
+    },
+    {
+     "text": "Philosopher’s Walk;",
+     "em": true
+    },
+    {
+     "text": " it was there that Lovelace and Babbage were reputed to have walked while discussing mathematical principles."
+    }
+   ]
+  },
+  {
+   "id": "b37",
+   "type": "h3",
+   "runs": [
+    {
+     "text": "First published computer program"
+    }
+   ]
+  },
+  {
+   "id": "b38",
+   "type": "figure",
+   "runs": [
+    {
+     "text": "Lovelace’s diagram from Note G, the first published computer algorithm"
+    }
+   ],
+   "src": "/samples/ada-lovelace/5.webp",
+   "alt": "Lovelace’s diagram from Note G, the first published computer algorithm"
+  },
+  {
+   "id": "b39",
+   "type": "p",
+   "runs": [
+    {
+     "text": "The notes are important in the early history of computers, especially since Note G described, in complete detail, a method for calculating a sequence of Bernoulli numbers using the Analytical Engine, which might have run correctly had it ever been built. Though Babbage’s personal notes from 1837 to 1840 contain the first programs for the engine, the algorithm in Note G is often called the first published computer program. The engine was never completed and so the program was never tested."
+    }
+   ]
+  },
+  {
+   "id": "b40",
+   "type": "p",
+   "runs": [
+    {
+     "text": "In 1953, more than a century after her death, Ada Lovelace’s notes on Babbage’s Analytical Engine were republished as an appendix to B. V. Bowden’s "
+    },
+    {
+     "text": "Faster than Thought: A Symposium on Digital Computing Machines",
+     "em": true
+    },
+    {
+     "text": ". The engine has now been recognised as an early model for a computer and her notes as a description of a computer and software."
+    }
+   ]
+  },
+  {
+   "id": "b41",
+   "type": "h3",
+   "runs": [
+    {
+     "text": "Insight into potential of computing devices"
+    }
+   ]
+  },
+  {
+   "id": "b42",
+   "type": "p",
+   "runs": [
+    {
+     "text": "In her notes, Ada Lovelace emphasised the difference between the Analytical Engine and previous calculating machines, particularly its ability to be programmed to solve problems of any complexity. She realised the potential of the device extended far beyond mere number crunching. In her notes, she wrote:"
+    }
+   ]
+  },
+  {
+   "id": "b43",
+   "type": "quote",
+   "runs": [
+    {
+     "text": "[The Analytical Engine] might act upon other things besides "
+    },
+    {
+     "text": "number",
+     "em": true
+    },
+    {
+     "text": ", were objects found whose mutual fundamental relations could be expressed by those of the abstract science of operations, and which should be also susceptible of adaptations to the action of the operating notation and mechanism of the engine...Supposing, for instance, that the fundamental relations of pitched sounds in the science of harmony and of musical composition were susceptible of such expression and adaptations, the engine might compose elaborate and scientific pieces of music of any degree of complexity or extent."
+    }
+   ]
+  },
+  {
+   "id": "b44",
+   "type": "p",
+   "runs": [
+    {
+     "text": "This analysis was an important development from previous ideas about the capabilities of computing devices and anticipated the implications of modern computing one hundred years before they were realised. Walter Isaacson ascribes Ada’s insight regarding the application of computing to "
+    },
+    {
+     "text": "any",
+     "em": true
+    },
+    {
+     "text": " process based on logical symbols to an observation about textiles: “When she saw some mechanical looms that used punchcards to direct the weaving of beautiful patterns, it reminded her of how Babbage’s engine used punched cards to make calculations.” This insight is seen as significant by writers such as Betty Toole and Benjamin Woolley, as well as the programmer John Graham-Cumming, whose project Plan 28 has the aim of constructing the first complete Analytical Engine."
+    }
+   ]
+  },
+  {
+   "id": "b45",
+   "type": "p",
+   "runs": [
+    {
+     "text": "According to the historian of computing and Babbage specialist Doron Swade:"
+    }
+   ]
+  },
+  {
+   "id": "b46",
+   "type": "quote",
+   "runs": [
+    {
+     "text": "Ada saw something that Babbage in some sense failed to see. In Babbage’s world his engines were bound by number...What Lovelace saw...was that number could represent entities other than quantity. So once you had a machine for manipulating numbers, if those numbers represented other things, letters, musical notes, then the machine could manipulate symbols of which number was one instance, according to rules. It is this fundamental transition from a machine which is a number cruncher to a machine for manipulating symbols according to rules that is the fundamental transition from calculation to computation (to general-purpose computation), and looking back from the present high ground of modern computing, if we are looking and sifting history for that transition, then that transition was made explicitly by Ada in that 1843 paper."
+    }
+   ]
+  },
+  {
+   "id": "b47",
+   "type": "p",
+   "runs": [
+    {
+     "text": "Note G",
+     "em": true
+    },
+    {
+     "text": " also contains what came to be known as “Lady Lovelace’s Objection” to the concept of artificial intelligence, so named by Alan Turing in his paper “Computing Machinery and Intelligence” The objection is Lovelace’s statement that:"
+    }
+   ]
+  },
+  {
+   "id": "b48",
+   "type": "quote",
+   "runs": [
+    {
+     "text": "The Analytical Engine has no pretensions whatever to "
+    },
+    {
+     "text": "originate",
+     "em": true
+    },
+    {
+     "text": " anything. It can do "
+    },
+    {
+     "text": "whatever we know how to order it",
+     "em": true
+    },
+    {
+     "text": " to perform. It can follow analysis; but it has no power of anticipating any analytical relations or truths."
+    }
+   ]
+  },
+  {
+   "id": "b49",
+   "type": "p",
+   "runs": [
+    {
+     "text": "This objection has been the subject of much debate and rebuttal, including in the paper that originally coined it."
+    }
+   ]
+  }
+ ]
+}

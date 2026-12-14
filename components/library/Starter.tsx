@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ArrowRight, Link2, Loader2 } from "lucide-react";
 import { normalizeUrl } from "@/lib/links";
-import { CLASSICS, classicCover } from "@/lib/classics";
+import { CLASSICS, classicCover, classicThumb } from "@/lib/classics";
 import { importFromUrl, keep } from "@/lib/import";
 import { useStore } from "@/lib/store";
 import type { AddTab } from "./AddPanel";
@@ -41,7 +41,7 @@ export function Starter({ count, signedIn, onAdd }: { count: number; signedIn: b
         <div className="starter-fan" aria-hidden>
           {CLASSICS.slice(0, 5).map((c, i) => (
             // eslint-disable-next-line @next/next/no-img-element
-            <img key={c.key} src={classicCover(c)} alt="" style={{ ["--i" as string]: i }} />
+            <img key={c.key} src={classicThumb(c)} alt="" width={100} height={100} style={{ ["--i" as string]: i }} />
           ))}
         </div>
         <div className="min-w-0">

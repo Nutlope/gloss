@@ -6,6 +6,7 @@
  * Verified 2026-10-10: a page takes a few seconds; cost_effective bills 3
  * credits a page and agentic 10 ($0.00125 a credit).
  */
+import "server-only";
 
 const BASE = "https://api.cloud.llamaindex.ai/api/v2/parse";
 

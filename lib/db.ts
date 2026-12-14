@@ -2,10 +2,16 @@
  * Postgres on Neon, over its HTTP driver: one round trip per query, no pool
  * to manage in serverless functions. Server-side only.
  */
+import "server-only";
 
 import { neon, type NeonQueryFunction } from "@neondatabase/serverless";
 
 let client: NeonQueryFunction<false, false> | null = null;
+
+/** Without a database (a local run), the account routes answer this instead of failing. */
+export function noDb(): Response | null {
+  return process.env.DATABASE_URL ? null : Response.json({ error: "Accounts are not set up on this server.", code: "no_db" }, { status: 503 });
+}
 
 export function db() {
   if (!client) {

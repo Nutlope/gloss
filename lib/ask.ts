@@ -1,5 +1,6 @@
 "use client";
 
+import { keyWhy, type KeyWhy } from "./key-need";
 import type { Action } from "./actions";
 import type { BriefData } from "./article";
 import { docPayload, type DocIndex } from "./doc";
@@ -67,15 +68,15 @@ async function stream(ix: DocIndex, glossId: string, modelKey: ModelKey) {
         model: modelKey,
         length: st.settings.length,
         doc: docPayload(ix, g.anchor?.start.b ?? g.at),
-        thread: { action: g.action, quote: g.anchor?.quote, from, to, at, question: g.question },
+        thread: { action: g.action, quote: g.anchor?.quote, from, to, at, question: g.question, view: g.anchor?.view },
         history,
         search: st.settings.search,
       }),
     });
     noteFree(res);
     if (!res.ok || !res.body) {
-      const { error, needKey } = await failure(res);
-      update((t) => ({ ...t, streaming: false, error, needKey }));
+      const { error, needKey, why } = await failure(res);
+      update((t) => ({ ...t, streaming: false, error, needKey, why }));
       return;
     }
     const reader = res.body.getReader();
@@ -193,13 +194,16 @@ export async function fetchBrief(ix: DocIndex) {
       body: JSON.stringify({ apiKey: apiKey || undefined, model: modelKey, doc: docPayload(ix) }),
     });
     noteFree(res);
-    const j = (await res.json()) as { brief?: BriefData; usage?: Usage; error?: string; code?: string };
+    const j = (await res.json()) as { brief?: BriefData; usage?: Usage; error?: string; code?: string; reason?: string };
     if (j.brief) useStore.getState().setBrief(id, { status: "ready", data: j.brief, usage: j.usage, modelKey, at: Date.now() });
-    else useStore.getState().setBrief(id, { status: "error", error: j.error ?? "Could not write the gloss.", needKey: j.code === "need_key" });
+    else useStore.getState().setBrief(id, { status: "error", error: j.error ?? "Could not write the gloss.", needKey: j.code === "need_key", why: keyWhy(j) });
   } catch (e) {
     useStore.getState().setBrief(id, { status: "error", error: `Connection lost: ${String(e)}` });
   }
 }
+
+/** Below this share of today's free reading, Gloss says it is running low. */
+export const LOW_FREE = 0.25;
 
 /** Tell the key menu how many free answers are left today, when the server says. */
 function noteFree(res: Response) {
@@ -208,16 +212,27 @@ function noteFree(res: Response) {
 }
 
 /** A failed request's message, and whether the fix is the reader's own key. */
-async function failure(res: Response): Promise<{ error: string; needKey: boolean }> {
+async function failure(res: Response): Promise<{ error: string; needKey: boolean; why?: KeyWhy }> {
   try {
-    const j = (await res.json()) as { error?: string; code?: string };
-    return { error: j.error ?? `Request failed (${res.status}).`, needKey: j.code === "need_key" };
+    const j = (await res.json()) as { error?: string; code?: string; reason?: string };
+    return { error: j.error ?? `Request failed (${res.status}).`, needKey: j.code === "need_key", why: keyWhy(j) };
   } catch {
     return { error: `Request failed (${res.status}).`, needKey: false };
   }
 }
 
 /** Open the key menu in the top bar, from anywhere. */
+/** Picks up everything that stopped for want of a key, once one is saved: the margin's notes, the brief, the reading levels. */
+export function resumeAfterKey(ix: DocIndex) {
+  const st = useStore.getState();
+  for (const g of st.glosses[ix.article.id] ?? []) {
+    const last = g.turns[g.turns.length - 1];
+    if (last?.role === "assistant" && last.needKey && !last.streaming) retry(ix, g.id);
+  }
+  const b = st.briefs[ix.article.id];
+  if (b?.status === "error" && b.needKey) void fetchBrief(ix);
+}
+
 export function openKeyMenu() {
   window.dispatchEvent(new Event("gloss:key"));
 }

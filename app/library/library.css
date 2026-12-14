@@ -50,7 +50,6 @@
   background: var(--bg-raised);
   box-shadow: 0 1px 0 rgb(0 0 0 / 0.03), 0 6px 18px -10px rgb(0 0 0 / 0.22);
   color: var(--ink);
-  animation: rise 0.6s 0.15s var(--ease-out) both;
   transition: transform 0.16s var(--ease-out), border-color 0.25s ease, box-shadow 0.3s var(--ease-out);
 }
 .lib-add:active {
@@ -154,7 +153,6 @@
   letter-spacing: -0.03em;
   color: var(--ink);
   font-variation-settings: "opsz" 72;
-  animation: rise 0.7s var(--ease-out) both;
 }
 .lib-stats {
   display: flex;
@@ -164,7 +162,6 @@
   margin-top: 14px;
   font-size: 14px;
   color: var(--ink-3);
-  animation: rise 0.7s 0.08s var(--ease-out) both;
 }
 .lib-stats > span:not(:last-child)::after {
   content: "·";
@@ -182,7 +179,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  animation: rise 0.7s 0.18s var(--ease-out) both;
 }
 .lib-tools.is-topic {
   padding-top: 22px;
@@ -315,7 +311,6 @@
   overflow-x: auto;
   margin: 14px -16px 0;
   padding: 2px 16px 4px;
-  animation: rise 0.7s 0.24s var(--ease-out) both;
 }
 @media (min-width: 640px) {
   .lib-chips {
@@ -378,7 +373,6 @@
 .lib-chip-row {
   position: relative;
   margin: 14px -16px 0;
-  animation: rise 0.7s 0.2s var(--ease-out) both;
 }
 .lib-chip-row .lib-chips {
   flex-wrap: nowrap;
@@ -446,7 +440,7 @@
   text-align: center;
   font-size: 12.5px;
   color: var(--ink-4);
-  animation: fade 1s 1.4s both;
+  animation: fade 0.4s 1.2s both;
 }
 
 /* ---------- the bookcase ---------- */
@@ -513,7 +507,6 @@
   color: var(--ink-3);
   white-space: nowrap;
   transition: transform 0.75s var(--lib-ease-in-out), background-color 0.2s ease, color 0.2s ease;
-  animation: fade 0.5s 0.4s both;
 }
 .plank-n {
   margin-left: 6px;
@@ -946,7 +939,7 @@ button.plank-label:hover .plank-n {
   text-align: left;
   box-shadow: var(--shadow-card);
   transition: transform 0.3s var(--ease-out), box-shadow 0.3s var(--ease-out), border-color 0.3s ease;
-  animation: rise 0.6s var(--ease-out) both;
+  animation: rise 0.28s var(--ease-out) both;
   animation-delay: calc(var(--i) * 60ms);
 }
 .topic-card-art {
@@ -1040,7 +1033,7 @@ button.plank-label:hover .plank-n {
   padding-top: 10px;
 }
 .face-out > li {
-  animation: rise 0.6s var(--ease-out) both;
+  animation: rise 0.28s var(--ease-out) both;
   animation-delay: calc(var(--i) * 45ms + 120ms);
 }
 .face-btn {
@@ -1093,7 +1086,7 @@ button.plank-label:hover .plank-n {
   background: color-mix(in oklab, var(--bg) 70%, transparent);
   backdrop-filter: blur(10px) saturate(0.9);
   -webkit-backdrop-filter: blur(10px) saturate(0.9);
-  animation: fade 0.45s var(--ease-out) both;
+  animation: fade 0.25s var(--ease-out) both;
   transition: opacity 0.5s 0.42s var(--ease-out);
 }
 .ob-stage[data-phase="out"] .ob-backdrop {
@@ -1608,7 +1601,6 @@ button.plank-label:hover .plank-n {
   font-size: 13.5px;
   font-weight: 500;
   color: var(--ink);
-  animation: rise 0.6s 0.3s var(--ease-out) both;
   transition: transform 0.15s var(--ease-out);
 }
 .lib-news:active {
@@ -1621,7 +1613,6 @@ button.plank-label:hover .plank-n {
   display: grid;
   gap: 14px;
   margin-top: 26px;
-  animation: rise 0.6s 0.5s var(--ease-out) both;
 }
 @media (min-width: 900px) {
   .starter {

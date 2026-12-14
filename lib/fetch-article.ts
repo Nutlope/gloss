@@ -7,7 +7,7 @@
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { parseHTML } from "linkedom";
-import { imageStem, leadImage, prepareImages } from "@/lib/images";
+import { imageStem, isJunk, leadImage, prepareImages } from "@/lib/images";
 import { Readability } from "@mozilla/readability";
 import { htmlToBlocks } from "@/lib/html-to-blocks";
 import { slugify, tidyTitle, undash, type Article, type Block } from "@/lib/article";
@@ -202,6 +202,8 @@ export async function fetchArticle(raw: string, opts: { pdf?: boolean } = {}): P
   if (buf.byteLength > MAX_BYTES) return { ok: false, error: "That page is too large to import.", status: 413 };
   const html = new TextDecoder().decode(buf);
 
+  // A second copy, untouched by Readability, in case its pick turns out too narrow (see widen).
+  const whole = parseHTML(html).document as unknown as Document;
   const { document } = parseHTML(html);
   // Readability resolves relative links against the document URL.
   try {
@@ -250,6 +252,11 @@ export async function fetchArticle(raw: string, opts: { pdf?: boolean } = {}): P
   const root = clean.getElementById("r");
   if (!root) return { ok: false, error: "Could not read that article.", status: 422 };
   let blocks = htmlToBlocks(root as never, target.toString());
+  try {
+    blocks = widen(whole, target.toString(), blocks) ?? blocks;
+  } catch {
+    // Widening is a bonus; Readability's pick stands.
+  }
   const title = tidyTitle(undash((parsed.title || target.hostname).trim()));
   if (blocks[0] && blocks[0].type !== "p" && blocks[0].runs.map((r) => r.text).join("").trim() === title) blocks = blocks.slice(1);
   // The lead picture goes first, unless the article already opens with a picture or shows this one.
@@ -285,4 +292,97 @@ export async function fetchArticle(raw: string, opts: { pdf?: boolean } = {}): P
     addedAt: Date.now(),
   };
   return { ok: true, article };
+}
+
+
+const norm = (t: string) => t.toLowerCase().replace(/\s+/g, " ").trim();
+const textOf = (b: Block) => b.runs.map((r) => r.text).join("");
+const wordsIn = (bs: Block[]) => bs.reduce((n, b) => n + textOf(b).split(/\s+/).filter(Boolean).length, 0);
+
+/** Headings that announce something other than the article. */
+const ELSEWHERE = /^(most (popular|read|viewed)|top stories|more (in|from|on|stories)|related|read (more|next)|recommended|trending|popular|you (may|might) also|newsletter|subscribe|sign up|follow us|share|comments?|latest|further reading|about the author|stay (a little )?ahead|go a little deeper)\b/i;
+
+/** The share of an element's text that sits inside links. */
+function linkShare(el: Element): number {
+  const all = (el.textContent ?? "").replace(/\s+/g, " ").trim().length;
+  if (!all) return 1;
+  const linked = Array.from(el.querySelectorAll("a")).reduce((n, a) => n + (a.textContent ?? "").replace(/\s+/g, " ").trim().length, 0);
+  return linked / all;
+}
+
+/** The element in the full page that holds Readability's article: the smallest one with its first and last paragraphs. */
+function articleRoot(root: Element, narrow: Block[]): Element | null {
+  const paras = narrow.filter((b) => b.type === "p" && textOf(b).length > 40);
+  if (paras.length < 2) return null;
+  const snip = (b: Block) => norm(textOf(b)).slice(0, 60);
+  const first = snip(paras[0]);
+  const last = snip(paras[paras.length - 1]);
+  const start = Array.from(root.querySelectorAll("p, li, div")).find((el) => norm(el.textContent ?? "").startsWith(first));
+  for (let el: Element | null = start ?? null; el && el !== root.parentElement; el = el.parentElement) {
+    if (norm(el.textContent ?? "").includes(last)) return el;
+  }
+  return null;
+}
+
+/**
+ * Readability keeps the one container with the most text. A page told in
+ * parts (an illustrated story, then the write-up it introduces) loses every
+ * part but the longest, with its pictures. So the sections beside the
+ * article, inside the page's main region, are read too, and each is added
+ * only if it is prose or pictures: never a list of links, a newsletter box
+ * or "more stories". Sections before the article (an introduction) are
+ * trusted a little more than those after it.
+ */
+export function widen(doc: Document, base: string, narrow: Block[]): Block[] | null {
+  try {
+    revealStreamed(doc);
+  } catch {}
+  const articles = doc.querySelectorAll("article");
+  const main = doc.querySelector("main, [role=main]") ?? (articles.length === 1 ? articles[0].parentElement : null);
+  if (!main) return null;
+  for (const el of Array.from(main.querySelectorAll("script, style, noscript, template, nav, aside, footer, form, button, dialog, summary, h1, [hidden], [aria-hidden=true], [role=navigation], [role=complementary]"))) el.remove();
+  for (const el of Array.from(main.querySelectorAll("*"))) if (el.isConnected && isJunk(el)) el.remove();
+  prepareImages(doc, base);
+  const core = articleRoot(main, narrow);
+  if (!core || core === main) return null;
+
+  const before: Block[][] = [];
+  const after: Block[][] = [];
+  for (let el: Element = core; el !== main && el.parentElement; el = el.parentElement) {
+    const prev: Block[][] = [];
+    for (let sib = el.previousElementSibling; sib; sib = sib.previousElementSibling) {
+      const b = section(sib, base, "before");
+      if (b) prev.unshift(b);
+    }
+    before.unshift(...prev);
+    for (let sib = el.nextElementSibling; sib; sib = sib.nextElementSibling) {
+      const b = section(sib, base, "after");
+      if (b) after.push(b);
+    }
+  }
+  const extra = [...before.flat(), ...after.flat()];
+  if (!extra.length) return null;
+  if (wordsIn(extra) > wordsIn(narrow)) return null;
+  // Readability's own blocks stay as they are; the sections join them in page order.
+  const seen = new Set(narrow.map((b) => b.video ?? b.src ?? norm(textOf(b))));
+  const fresh = (bs: Block[]) => bs.filter((b) => !seen.has(b.video ?? b.src ?? norm(textOf(b))));
+  const all = [...fresh(before.flat()), ...narrow, ...fresh(after.flat())];
+  return all.map((b, i) => ({ ...b, id: `b${i + 1}` }));
+}
+
+/** One section beside the article, as blocks, if it belongs with it. */
+function section(el: Element, base: string, side: "before" | "after"): Block[] | null {
+  const heading = el.querySelector("h2, h3, h4")?.textContent?.trim() ?? "";
+  if (ELSEWHERE.test(heading)) return null;
+  const copy = el.cloneNode(true) as Element;
+  // Paragraphs that are mostly links (a "covered by" line, a list of related stories) stay out.
+  for (const p of Array.from(copy.querySelectorAll("p, li"))) if (linkShare(p) > 0.5) p.remove();
+  if (linkShare(copy) > (side === "before" ? 0.3 : 0.15)) return null;
+  const blocks = htmlToBlocks(copy as never, base);
+  const pics = blocks.filter((b) => b.type === "figure").length;
+  const prose = blocks.filter((b) => b.type === "p" && textOf(b).length > 80).length;
+  const items = blocks.filter((b) => b.type === "li").length;
+  if (items > Math.max(3, prose * 2)) return null;
+  if (side === "before" ? pics < 2 && prose < 1 : pics < 2 && prose < 2) return null;
+  return blocks;
 }
