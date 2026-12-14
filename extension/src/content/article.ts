@@ -280,8 +280,10 @@ function readBox(box: HTMLElement, skip: Element | null, known: Set<HTMLElement>
   const blocks: HTMLElement[] = [];
   const aside = (el: Element) => el.matches(CHROME) || JUNK_WORD.test(`${el.getAttribute("class") ?? ""} ${el.id}`);
   const walk = (el: Element) => {
-    // A wrapper with no box of its own (display: contents) shows its text all the same; a hidden one can still hold shown blocks.
-    const runs = visible(el as HTMLElement) || getComputedStyle(el).display === "contents" ? proseRuns(el) : [];
+    // A wrapper with no box of its own (display: contents) shows its text when the element around it does; a hidden one can still hold shown blocks.
+    let boxed = el as HTMLElement;
+    while (boxed.parentElement && getComputedStyle(boxed).display === "contents") boxed = boxed.parentElement;
+    const runs = visible(boxed) && getComputedStyle(el).visibility !== "hidden" ? proseRuns(el) : [];
     if (runs.length) wraps.push({ el, runs });
     for (const c of Array.from(el.children)) if (c.matches(APART) || c.querySelector(APART)) visit(c as HTMLElement);
   };
@@ -290,7 +292,7 @@ function readBox(box: HTMLElement, skip: Element | null, known: Set<HTMLElement>
     if (known.has(el)) return void blocks.push(el);
     // Not the article's, except what the reader already took for it: a <header> can hold its first lines.
     if (aside(el)) return void blocks.push(...[...known].filter((k) => el.contains(k)));
-    if (el.matches("h1, hr, iframe, video, canvas") || (el.tagName === "DT" && !el.querySelector(APART))) return;
+    if (el.matches("h1, hr, iframe, video, canvas") || (el.tagName === "DT" && !el.querySelector("p"))) return;
     // Cells and captions stay as they are; whole paragraphs inside them are read.
     if (el.matches("table, figure, form")) {
       const inside = Array.from(el.querySelectorAll<HTMLElement>("p, li, h2, h3, h4, h5, h6, blockquote, pre, dd"));
