@@ -47,12 +47,13 @@ export async function POST(req: Request) {
     });
     if (free) {
       const chars = doc.items.reduce((a, it) => a + it.text.length, 0);
-      // Together turning the request away (busy) read nothing, so it costs nothing.
-      await chargeFree(free.subject, result.ok ? result.usage.costUsd : result.busy ? 0 : estimateUsd(chars, MODELS[DEFAULT_MODEL].inPerM));
+      // Together turned the request away before reading it, so it costs nothing.
+      await chargeFree(free.subject, result.ok ? result.usage.costUsd : result.refused ? 0 : estimateUsd(chars, MODELS[DEFAULT_MODEL].inPerM));
     }
   } finally {
     release();
   }
+  if (!result.ok && result.code && free) return needKey({ ...free, ok: false, reason: "everyone" });
   // Together asking to slow down is a 503 with `busy`, which the clients wait out and ask again.
   if (!result.ok) return Response.json({ error: result.error, ...(result.busy ? { busy: true } : {}) }, { status: result.busy ? 503 : 502 });
 

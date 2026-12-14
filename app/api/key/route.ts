@@ -19,9 +19,11 @@ export async function POST(req: Request) {
       headers: { Authorization: `Bearer ${key}`, "User-Agent": APP_UA },
       signal: AbortSignal.timeout(10_000),
     });
-    return Response.json({ ok: res.ok });
+    // Only a 401 or 403 says the key is wrong; anything else is Together having a moment.
+    const wrong = res.status === 401 || res.status === 403;
+    return Response.json({ ok: res.ok, ...(res.ok || wrong ? {} : { lost: true }) });
   } catch {
-    return Response.json({ ok: false });
+    return Response.json({ ok: false, lost: true });
   }
 }
 

@@ -112,7 +112,8 @@ async function saveKey(key: string): Promise<{ ok: boolean; error?: string }> {
   const { server } = await getSettings();
   try {
     const res = await fetch(`${server}/api/key`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ apiKey: k }), signal: AbortSignal.timeout(12_000) });
-    const j = (await res.json()) as { ok?: boolean; busy?: boolean };
+    const j = (await res.json()) as { ok?: boolean; busy?: boolean; lost?: boolean };
+    if (j.lost) return { ok: false, error: "Couldn't check the key just now. Try again in a moment." };
     if (j.busy) return { ok: false, error: "That's a few tries in a row. Wait a minute, then try again." };
     if (!j.ok) return { ok: false, error: "Together didn't accept that key. Check it and try again." };
   } catch {

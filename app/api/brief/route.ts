@@ -45,8 +45,9 @@ export async function POST(req: Request) {
   });
   if (free) {
     const chars = doc.paras.reduce((a, p) => a + (p.text?.length ?? 0), 0);
-    await chargeFree(free.subject, result.ok ? result.usage.costUsd : estimateUsd(chars, MODELS[model].inPerM));
+    await chargeFree(free.subject, result.ok ? result.usage.costUsd : result.refused ? 0 : estimateUsd(chars, MODELS[model].inPerM));
   }
+  if (!result.ok && result.code && free) return needKey({ ...free, ok: false, reason: "everyone" });
   if (!result.ok) return Response.json({ error: result.error }, { status: 502 });
 
   // Keep only well-formed, in-range items so the UI never links to nothing.

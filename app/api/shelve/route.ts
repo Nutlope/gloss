@@ -26,6 +26,7 @@ export async function POST(req: Request) {
   }
   const r = await classify(input, { apiKey, signal: req.signal });
   if (free && r.ok) await chargeFree(free.subject, r.usd);
+  if (!r.ok && r.code && free) return needKey({ ...free, ok: false, reason: "everyone" });
   if (!r.ok) return Response.json({ error: r.error }, { status: 502 });
   return Response.json(r.shelving);
 }

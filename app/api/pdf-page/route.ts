@@ -1,5 +1,5 @@
 import { chargeFree, checkFree, needKey } from "@/lib/quota";
-import { APP_UA, TOGETHER_URL } from "@/lib/together";
+import { APP_UA, sharedKeyDown, TOGETHER_URL } from "@/lib/together";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -89,6 +89,7 @@ export async function POST(req: Request) {
   } catch {
     return Response.json({ error: "Could not reach the page reader." }, { status: 502 });
   }
+  if (free && sharedKeyDown(res.status)) return needKey({ ...free, ok: false, reason: "everyone" });
   if (!res.ok || !res.body) {
     let msg = `The page reader answered ${res.status}.`;
     try {

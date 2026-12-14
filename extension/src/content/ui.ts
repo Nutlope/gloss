@@ -214,7 +214,8 @@ export class Ui {
     );
     this.section("levels", `${s.found}`, () => (s.found ? this.levels() : h("div")));
     this.moveThumb(s.level);
-    const p = s.progress;
+    // Stopped for want of a key: nothing more is coming, so no bar beside the card that says so.
+    const p = s.error?.needKey ? null : s.progress;
     this.section("progress", p && p.done < p.total ? `${p.done}/${p.total}` : "", () =>
       p && p.done < p.total
         ? h(
@@ -370,7 +371,7 @@ export class Ui {
       return h(
         "div",
         { class: "trouble is-key", role: "alert" },
-        h("p", { class: "key-title" }, t.why === "everyone" ? "Free reading is resting for today" : t.why === "start" ? "Add your Together key to start" : "You've used today's free reading"),
+        h("p", { class: "key-title" }, t.why === "everyone" ? "Free reading is resting right now" : t.why === "start" ? "Add your Together key to start" : "You've used today's free reading"),
         h("p", {}, t.why === "start" ? "Gloss runs on your own Together key here." : t.signIn ? "Add your Together key to keep going, or sign in to Gloss for more." : "Add your Together key to keep going."),
         h(
           "div",

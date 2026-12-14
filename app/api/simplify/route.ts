@@ -70,8 +70,8 @@ export async function POST(req: Request) {
   const stream = new ReadableStream({
     async start(controller) {
       let usage: Usage | null = null;
-      // Together turned the request away (429, 503) before reading anything: nothing to charge.
-      let busy = false;
+      // Together turned the request away before reading anything: nothing to charge.
+      let refused = false;
       const parser = itemParser(wanted, (k, text) => controller.enqueue(send({ type: "item", k, text })));
       try {
         for await (const ev of streamChat({
@@ -88,8 +88,8 @@ export async function POST(req: Request) {
           if (ev.type === "content") parser.push(ev.text);
           else if (ev.type === "usage") usage = ev.usage;
           else if (ev.type === "error") {
-            busy ||= Boolean(ev.busy);
-            controller.enqueue(send({ type: "error", text: ev.text, ...(ev.busy ? { busy: true } : {}) }));
+            refused ||= Boolean(ev.refused);
+            controller.enqueue(send({ type: "error", text: ev.text, busy: ev.busy, code: ev.code, reason: ev.reason }));
           }
         }
         parser.end();
@@ -102,7 +102,7 @@ export async function POST(req: Request) {
         try {
           if (free) {
             const chars = doc.items.reduce((a, it) => a + it.text.length, 0);
-            await chargeFree(free.subject, (usage as Usage | null)?.costUsd ?? (busy ? 0 : estimateUsd(chars, MODELS[DEFAULT_MODEL].inPerM)));
+            await chargeFree(free.subject, (usage as Usage | null)?.costUsd ?? (refused ? 0 : estimateUsd(chars, MODELS[DEFAULT_MODEL].inPerM)));
           }
         } finally {
           release();

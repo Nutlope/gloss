@@ -10,6 +10,7 @@ import { markdownBlocks, wordCount, type Article } from "./article";
 import { readApiKey } from "./ask";
 import { htmlTablesToMarkdown, stitchBlocks } from "./pdf";
 import { loadDoc, loadPdf, useStore } from "./store";
+import { badReply, LOST } from "./trouble";
 
 export type CarefulResult = { ok: true; article: Article } | { ok: false; error: string; needKey?: boolean };
 
@@ -31,11 +32,11 @@ export async function readCarefully(shown: Article, signal?: AbortSignal): Promi
     const res = await fetch("/api/pdf-careful", { method: "POST", headers: { Authorization: `Bearer ${key}` }, body: form, signal });
     status = res.status;
     j = await res.json();
-  } catch (e) {
+  } catch {
     if (signal?.aborted) return { ok: false, error: "Stopped." };
-    return { ok: false, error: `Connection lost: ${String(e)}` };
+    return { ok: false, error: status ? badReply(status) : LOST };
   }
-  if (status !== 200 || !j.pages) return { ok: false, error: j.error ?? `Request failed (${status}).`, needKey: j.code === "need_key" };
+  if (status !== 200 || !j.pages) return { ok: false, error: j.error ?? badReply(status), needKey: j.code === "need_key" };
   // A partial reading would drop the rest of the text, so it does not replace anything.
   if (j.truncated) return { ok: false, error: "This PDF is too long to read carefully in one go (over 60 pages)." };
 

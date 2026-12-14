@@ -43,8 +43,8 @@ export type SimpleEvent =
   | { type: "item"; k: string; text: string }
   | { type: "usage"; usage: Usage }
   | { type: "done" }
-  /** `busy`: Together asked to slow down; the client rests and asks again. */
-  | { type: "error"; text: string; busy?: boolean };
+  /** `busy`: Together asked to slow down; the client rests and asks again. `code`: the reader's own key is the way on. */
+  | { type: "error"; text: string; busy?: boolean; code?: "need_key"; reason?: "everyone" };
 
 /** Past this a long text is sent as a window around the reader, like an answer's. */
 export const SIMPLE_BUDGET = 360_000;
@@ -105,7 +105,15 @@ const PIECE_PARTS = 12;
 const PIECE_SEND = 12_000;
 
 /** Parts of the text to rewrite in one call, and where the first of them sits in the text. */
-export type Piece<L extends string = Simpler> = { level: L; items: SimpleItem[]; at: number; tries?: number };
+export type Piece<L extends string = Simpler> = {
+  level: L;
+  items: SimpleItem[];
+  at: number;
+  /** Times it was sent back to wait by a limit. */
+  tries?: number;
+  /** Asked again already after coming back empty. */
+  retried?: boolean;
+};
 
 /**
  * The parts not yet had or asked for, cut into pieces of neighbouring parts.

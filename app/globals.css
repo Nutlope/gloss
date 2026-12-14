@@ -1214,6 +1214,16 @@ mark.key .cite {
   animation: rise 0.3s var(--ease-out) both;
 }
 
+.toast :is(a, button) {
+  flex: none;
+  white-space: nowrap;
+}
+/* On a phone an answer rises as a sheet where notices sit: they move under the bar, so neither covers the other. */
+body:has(.sheet) .toast {
+  top: calc(var(--topbar-h) + 10px);
+  bottom: auto !important; /* over the notice's own bottom, a utility */
+}
+
 .loading-bar {
   position: relative;
   height: 2px;

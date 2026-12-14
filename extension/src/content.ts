@@ -87,7 +87,7 @@ class Gloss {
   private texts: Record<Simpler, Record<string, string>> = { plain: {}, five: {} };
   private pending: Record<Simpler, Record<string, true>> = { plain: {}, five: {} };
   private error: (Trouble & { level: Simpler }) | null = null;
-  private queue: (Piece & { retried?: boolean; tries?: number })[] = [];
+  private queue: Piece[] = [];
   private running = 0;
   private restUntil = 0;
   private stopped = false;
@@ -440,7 +440,7 @@ class Gloss {
     }
   }
 
-  private run(piece: Piece & { retried?: boolean; tries?: number }) {
+  private run(piece: Piece) {
     const keys = piece.items.map((it) => it.k);
     for (const k of keys) this.pending[piece.level][k] = true;
     this.paintReading();
@@ -461,7 +461,7 @@ class Gloss {
       } else if (ev.type === "error") {
         // Together asked to slow down before writing anything: rest and ask again, as for Gloss's own limit.
         if (ev.busy && !got.size && (piece.tries ?? 0) < 6) busy = true;
-        else this.fail(piece.level, { text: ev.text, needKey: false, signIn: false });
+        else this.fail(piece.level, problem(0, { error: ev.text, code: ev.code, reason: ev.reason }));
       }
     });
     const finish = () => {
@@ -805,7 +805,8 @@ class Gloss {
   private onOver = (e: Event) => {
     if (this.ui.owns(e)) return;
     const t = (e.target as Element | null)?.closest?.("gloss-term") as HTMLElement | null;
-    if (!t) return;
+    // While the reader drags over a passage, or the lens is up for one, words keep quiet: their card would cover it.
+    if (!t || (e as MouseEvent).buttons || this.ui.lensOpen) return;
     clearTimeout(this.termTimer);
     this.termTimer = window.setTimeout(() => this.openTerm(t), 140);
   };
@@ -822,6 +823,7 @@ class Gloss {
   private onClick = (e: MouseEvent) => {
     if (!e.isTrusted || this.ui.owns(e)) return;
     const t = (e.target as Element | null)?.closest?.("gloss-term") as HTMLElement | null;
+    if (getSelection()?.isCollapsed === false) return;
     // A hard word inside a link still follows the link; elsewhere a click opens its card (touch screens).
     if (t && !t.closest("a")) this.openTerm(t);
   };
@@ -867,7 +869,11 @@ class Gloss {
 
   private onSelectionChange = () => {
     const s = getSelection();
-    if (this.ui.lensOpen && (!s || s.isCollapsed)) this.ui.hideLens();
+    if (s && !s.isCollapsed) {
+      // Selecting puts a word's card away, and one about to open: the lens takes its place.
+      clearTimeout(this.termTimer);
+      if (this.termAt) this.closeTerm();
+    } else if (this.ui.lensOpen) this.ui.hideLens();
   };
 
   private onScroll = (e: Event) => {
@@ -1047,7 +1053,7 @@ class Gloss {
       if (ev.type === "content") turn.text += ev.text;
       else if (ev.type === "reset") turn.text = "";
       else if (ev.type === "sources") turn.sources = ev.sources as Source[];
-      else if (ev.type === "error") turn.error = { text: ev.text, needKey: false, signIn: false };
+      else if (ev.type === "error") turn.error = problem(0, { error: ev.text, code: ev.code, reason: ev.reason });
       paint();
     });
     const action = String(ctx.thread.action);

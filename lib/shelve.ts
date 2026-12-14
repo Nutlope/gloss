@@ -27,7 +27,7 @@ Reply with JSON only: {"topic": "<key>", "tags": ["..."], "scene": "..."}`;
 export async function classify(
   input: ShelveInput,
   opts: { apiKey?: string; signal?: AbortSignal } = {}
-): Promise<{ ok: true; shelving: Shelving; usd: number } | { ok: false; error: string }> {
+): Promise<{ ok: true; shelving: Shelving; usd: number } | { ok: false; error: string; code?: "need_key" }> {
   const lines = [
     `Title: ${input.title}`,
     input.author && `Author: ${input.author}`,

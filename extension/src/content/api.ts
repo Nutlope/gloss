@@ -1,6 +1,7 @@
 /** Requests to the Gloss server, carried by the service worker and streamed back. */
 
 import { keyWhy, type KeyWhy } from "../../../lib/key-need";
+import { badReply } from "../../../lib/trouble";
 import type { ApiReply } from "../shared";
 
 export type Handlers = {
@@ -76,7 +77,7 @@ export function postJson<T>(path: string, body: unknown): { done: Promise<JsonRe
 export function problem(status: number, raw: unknown): { text: string; needKey: boolean; signIn: boolean; why?: KeyWhy } {
   const j = (raw ?? {}) as { error?: string; code?: string; signIn?: boolean; reason?: string };
   return {
-    text: j.error ?? (status ? `Something went wrong (${status}).` : "Gloss couldn't be reached."),
+    text: j.error ?? (status ? badReply(status) : "Gloss couldn't be reached."),
     needKey: j.code === "need_key",
     signIn: Boolean(j.signIn),
     why: keyWhy(j),

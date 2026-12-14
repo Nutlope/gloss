@@ -1,6 +1,7 @@
 "use client";
 
 import { keyWhy, type KeyWhy } from "./key-need";
+import { badReply, LOST } from "./trouble";
 import type { Action } from "./actions";
 import type { BriefData } from "./article";
 import { docPayload, type DocIndex } from "./doc";
@@ -119,7 +120,7 @@ async function stream(ix: DocIndex, glossId: string, modelKey: ModelKey) {
         else if (e.type === "usage") update((t) => ({ ...t, usage: e.usage }));
         else if (e.type === "error") {
           flush();
-          update((t) => ({ ...t, streaming: false, error: e.text }));
+          update((t) => ({ ...t, streaming: false, error: e.text, needKey: e.code === "need_key", why: keyWhy(e) }));
         }
       }
     }
@@ -127,7 +128,7 @@ async function stream(ix: DocIndex, glossId: string, modelKey: ModelKey) {
     flush();
   } catch (err) {
     if (ctrl.signal.aborted) update((t) => ({ ...t, streaming: false, error: t.content ? undefined : "Stopped." }));
-    else update((t) => ({ ...t, streaming: false, error: `Connection lost: ${String(err)}` }));
+    else update((t) => ({ ...t, streaming: false, error: LOST }));
   } finally {
     controllers.delete(glossId);
     update((t) => ({ ...t, streaming: false, searching: false }));
@@ -194,11 +195,11 @@ export async function fetchBrief(ix: DocIndex) {
       body: JSON.stringify({ apiKey: apiKey || undefined, model: modelKey, doc: docPayload(ix) }),
     });
     noteFree(res);
-    const j = (await res.json()) as { brief?: BriefData; usage?: Usage; error?: string; code?: string; reason?: string };
+    const j = (await res.json().catch(() => ({ error: badReply(res.status) }))) as { brief?: BriefData; usage?: Usage; error?: string; code?: string; reason?: string };
     if (j.brief) useStore.getState().setBrief(id, { status: "ready", data: j.brief, usage: j.usage, modelKey, at: Date.now() });
     else useStore.getState().setBrief(id, { status: "error", error: j.error ?? "Could not write the gloss.", needKey: j.code === "need_key", why: keyWhy(j) });
-  } catch (e) {
-    useStore.getState().setBrief(id, { status: "error", error: `Connection lost: ${String(e)}` });
+  } catch {
+    useStore.getState().setBrief(id, { status: "error", error: LOST });
   }
 }
 
@@ -215,9 +216,9 @@ function noteFree(res: Response) {
 async function failure(res: Response): Promise<{ error: string; needKey: boolean; why?: KeyWhy }> {
   try {
     const j = (await res.json()) as { error?: string; code?: string; reason?: string };
-    return { error: j.error ?? `Request failed (${res.status}).`, needKey: j.code === "need_key", why: keyWhy(j) };
+    return { error: j.error ?? badReply(res.status), needKey: j.code === "need_key", why: keyWhy(j) };
   } catch {
-    return { error: `Request failed (${res.status}).`, needKey: false };
+    return { error: badReply(res.status), needKey: false };
   }
 }
 
@@ -237,12 +238,14 @@ export function openKeyMenu() {
   window.dispatchEvent(new Event("gloss:key"));
 }
 
-export async function validateKey(key: string): Promise<boolean> {
+/** Whether Together takes a key: "bad" when it turned it away, "busy" after too many checks in a minute, "lost" when nobody could say. */
+export async function validateKey(key: string): Promise<"ok" | "bad" | "busy" | "lost"> {
   try {
     const res = await fetch("/api/key", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ apiKey: key }) });
-    return ((await res.json()) as { ok?: boolean }).ok === true;
+    const j = (await res.json()) as { ok?: boolean; busy?: boolean; lost?: boolean };
+    return j.ok ? "ok" : j.busy ? "busy" : j.lost ? "lost" : "bad";
   } catch {
-    return false;
+    return "lost";
   }
 }
 
@@ -287,7 +290,7 @@ export async function streamAsk(
         } else if (e.type === "error") on.error?.(e.text);
       }
     }
-  } catch (e) {
-    if (!signal?.aborted) on.error?.(`Connection lost: ${String(e)}`);
+  } catch {
+    if (!signal?.aborted) on.error?.(LOST);
   }
 }

@@ -15,6 +15,7 @@ import { createHash } from "node:crypto";
 import { auth } from "@clerk/nextjs/server";
 import { db } from "./db";
 import { allow, clientId } from "./ratelimit";
+import { RESTING } from "./together";
 
 /** Dollars a day on the shared key: per reader, and across all readers. */
 export const FREE_USD = { anon: 0.1, user: 0.2 } as const;
@@ -142,7 +143,7 @@ export function needKey(state: FreeState | null, message?: string): Response {
     (!state
       ? "Add your Together API key to start. It stays in this browser."
       : state.reason === "everyone"
-        ? "Free answers are resting for today. Add your Together API key to keep going."
+        ? RESTING
         : state.signedIn
           ? "That's today's free reading. Add your Together API key to keep going, or come back tomorrow."
           : "That's today's free reading. Sign in for more, or add your Together API key to keep going.");
