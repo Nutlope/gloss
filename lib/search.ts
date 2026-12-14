@@ -63,13 +63,24 @@ export async function webSearch(query: string, signal?: AbortSignal): Promise<We
       try {
         site = new URL(r.url!).hostname.replace(/^www\./, "");
       } catch {}
-      return { n: i + 1, title: (r.title || site).trim().slice(0, 160), url: r.url!, site, ...(r.publishedDate ? { date: r.publishedDate.slice(0, 10) } : {}) };
+      return { n: i + 1, title: plain(r.title || site).trim().slice(0, 160), url: r.url!, site, ...(r.publishedDate ? { date: r.publishedDate.slice(0, 10) } : {}) };
     });
     const excerpts = rows.map((r) => r.highlights!.join(" … ").replace(/\s+/g, " ").slice(0, 900));
     return { sources, excerpts, usd: j.costDollars?.total ?? SEARCH_USD };
   } catch {
     return null;
   }
+}
+
+const NAMED: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+
+/** Some pages' titles arrive as HTML wrote them ("History &gt; Byron"): the characters themselves, decoded once. */
+export function plain(t: string): string {
+  return t.replace(/&(?:#(\d{1,7})|#x([\da-f]{1,6})|(amp|lt|gt|quot|apos|nbsp));/gi, (all, dec, hex, name) => {
+    if (name) return NAMED[name.toLowerCase()];
+    const n = dec ? Number(dec) : parseInt(hex, 16);
+    return n > 31 && n <= 0x10ffff ? String.fromCodePoint(n) : all;
+  });
 }
 
 /** What to search for: the reader's question, with the passage it is about for context. */
