@@ -29,7 +29,7 @@ const TAG = "data-gloss-i";
 /** Elements Readability may hand back as a block of text. */
 const TEXT_BLOCK = /^(P|LI|H[2-6]|BLOCKQUOTE|PRE|DD)$/;
 /** Inside one of these a block is not plain running text, and rewriting it would lose structure. */
-const NOT_PHRASING = "p, div, ul, ol, dl, table, pre, blockquote, figure, h1, h2, h3, h4, h5, h6, section, article, aside, header, footer, nav, form, hr, iframe, video, canvas";
+const NOT_PHRASING = "p, div, ul, ol, dl, table, pre, blockquote, figure, h1, h2, h3, h4, h5, h6, section, article, main, center, aside, header, footer, nav, form, hr, iframe, video, canvas";
 
 /** Elements whose text is never shown. */
 const SILENT = /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/;
@@ -264,16 +264,22 @@ function proseRuns(el: Element): { nodes: Node[]; prose: boolean }[] {
   });
 }
 
+/** JUNK as whole words, for blocks within the article itself, where "shared" or "commentary" is no sign of a side box. */
+const JUNK_WORD = /(^|[-_\s])(related|recommend(ed|ations?)?|promos?|newsletter|subscribe|share|social|comments?|sidebar|avatar|byline|adverts?|advertisement|sponsor(ed)?|teaser|carousel|menu|breadcrumbs?|cookies?|consent|ads?)([-_\s]|$)/i;
+
 /** Elements that only group text: one may hold paragraphs of its own, with no <p>, beside the blocks inside it. */
 const WRAPPER = "div, section, article, main, center, font, span";
 
 /** The blocks inside an element whose text is set straight in it: a quote, a list, a <div> around more of the story. */
-function blocksIn(box: HTMLElement, skip: Element | null): HTMLElement[] {
+function blocksIn(box: HTMLElement, skip: Element | null, known: Set<HTMLElement>): HTMLElement[] {
+  const aside = (el: Element) => JUNK_WORD.test(`${el.getAttribute("class") ?? ""} ${el.id}`);
   return Array.from(box.querySelectorAll<HTMLElement>(`p, li, h2, h3, h4, h5, h6, blockquote, pre, dd, ${WRAPPER}`)).filter((el) => {
     // A <font> or <span> among the words is part of its paragraph; it counts only when it groups blocks.
     if (el.matches("font, span") && !el.querySelector(NOT_PHRASING)) return false;
     if (el.matches(WRAPPER) && el.closest("table, figure, form, li, blockquote, pre") !== box.closest("table, figure, form, li, blockquote, pre")) return false;
-    return !(skip && skip.contains(el)) && !el.closest(CHROME) && !junk(el) && !Array.from(ancestorsWithin(el, box)).some(junk) && visible(el);
+    if ((skip && skip.contains(el)) || !visible(el)) return false;
+    // What the reader already took for the article is, wherever it sits: a <header> can hold its first lines.
+    return known.has(el) || (!el.closest(CHROME) && !aside(el) && !Array.from(ancestorsWithin(el, box)).some(aside));
   });
 }
 
@@ -342,7 +348,7 @@ export function findArticle(doc: Document, skip: Element | null): Found | null {
   const own: HTMLElement[] = [];
   // Most of the article has no element of its own: its paragraphs are made, and the blocks among them (a quote, a list) kept.
   if (loose.reduce((a, b) => a + b.chars, 0) > leaves.reduce((a, el) => a + clean(el.textContent ?? "").length, 0)) {
-    const inner = loose.flatMap((b) => blocksIn(b.el, skip));
+    const inner = loose.flatMap((b) => blocksIn(b.el, skip, new Set(leaves)));
     // What was already found beside these boxes stays; an element around one gives way to the paragraphs inside it.
     const beside = leaves.filter((el) => !loose.some((b) => el.contains(b.el) || b.el.contains(el)));
     // The headings between them too: the plain search for paragraphs leaves those out.

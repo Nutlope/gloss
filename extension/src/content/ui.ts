@@ -214,7 +214,8 @@ export class Ui {
     );
     this.section("levels", `${s.found}`, () => (s.found ? this.levels() : h("div")));
     this.moveThumb(s.level);
-    const p = s.progress;
+    // Stopped for want of a key: nothing more is coming, so no bar beside the card that says so.
+    const p = s.error?.needKey ? null : s.progress;
     this.section("progress", p && p.done < p.total ? `${p.done}/${p.total}` : "", () =>
       p && p.done < p.total
         ? h(
