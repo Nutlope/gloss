@@ -48,6 +48,24 @@ function errorMessage(status: number, body: string): string {
   return `Together API ${status}: ${msg}`;
 }
 
+/** What readers see when the shared key is spent or turned away: nothing they did, and one way on. */
+export const RESTING = "Free answers are resting right now. Add your Together API key to keep going.";
+
+/** The shared key itself was turned away (revoked, or out of credit). Goes to the logs: a reader can do nothing about it. */
+export function sharedKeyDown(status: number): boolean {
+  if (status !== 401 && status !== 402 && status !== 403) return false;
+  console.error(`Together turned away the shared key (${status}). Free reading is down until TOGETHER_API_KEY is replaced.`);
+  return true;
+}
+
+type Refusal = { text: string; refused: true; busy?: true; code?: "need_key"; reason?: "everyone" };
+
+/** Together turned a request away before reading it: what to tell the reader, and whether waiting or a key of their own helps. */
+function refusal(status: number, body: string, shared: boolean): Refusal {
+  if (shared && sharedKeyDown(status)) return { text: RESTING, refused: true, code: "need_key", reason: "everyone" };
+  return { text: errorMessage(status, body), refused: true, ...(status === 429 || status === 503 ? { busy: true as const } : {}) };
+}
+
 export async function* streamChat(req: {
   messages: ChatMessage[];
   model: ModelKey;
@@ -92,12 +110,13 @@ export async function* streamChat(req: {
     });
   } catch (e) {
     if (req.signal?.aborted) return;
-    yield { type: "error", text: `Could not reach Together: ${String(e)}` };
+    console.error("Could not reach Together:", e);
+    yield { type: "error", text: "Couldn't reach Together just now. Try again in a moment.", refused: true };
     return;
   }
 
   if (!res.ok || !res.body) {
-    yield { type: "error", text: errorMessage(res.status, await res.text().catch(() => "")), busy: res.status === 429 || res.status === 503 };
+    yield { type: "error", ...refusal(res.status, await res.text().catch(() => ""), !req.apiKey?.trim()) };
     return;
   }
 
@@ -170,7 +189,7 @@ export async function completeJSON<T>(req: {
   signal?: AbortSignal;
   /** Let the model reason before it answers, for checking a text against itself. Its thinking spends from maxTokens. */
   thinking?: boolean;
-}): Promise<{ ok: true; data: T; usage: Usage } | { ok: false; error: string; busy?: boolean }> {
+}): Promise<{ ok: true; data: T; usage: Usage } | { ok: false; error: string; busy?: boolean; refused?: boolean; code?: "need_key" }> {
   const model: ModelEntry = MODELS[req.model];
   const apiKey = req.apiKey?.trim() || process.env.TOGETHER_API_KEY;
   if (!apiKey) return { ok: false, error: "No Together API key. Set TOGETHER_API_KEY, or add your own key." };
@@ -191,10 +210,14 @@ export async function completeJSON<T>(req: {
       }),
     });
   } catch (e) {
-    return { ok: false, error: `Could not reach Together: ${String(e)}` };
+    if (!req.signal?.aborted) console.error("Could not reach Together:", e);
+    return { ok: false, error: "Couldn't reach Together just now. Try again in a moment.", refused: !req.signal?.aborted };
   }
   const body = await res.text();
-  if (!res.ok) return { ok: false, error: errorMessage(res.status, body), busy: res.status === 429 || res.status === 503 };
+  if (!res.ok) {
+    const { text, ...why } = refusal(res.status, body, !req.apiKey?.trim());
+    return { ok: false, error: text, ...why };
+  }
 
   try {
     const j = JSON.parse(body) as {

@@ -260,7 +260,10 @@ function ReaderInner({ article }: { article: Article }) {
       const quote = a.quote.trim();
       if (parts.join("\n\n").trim() === quote) return a;
       if (a.start.b !== a.end.b || !quote) return null;
-      const at = textOf(a.start.b).indexOf(quote);
+      // The copy nearest where it was, when the words come up more than once.
+      const t = textOf(a.start.b);
+      let at = -1;
+      for (let i = t.indexOf(quote); i >= 0; i = t.indexOf(quote, i + 1)) if (at < 0 || Math.abs(i - a.start.o) < Math.abs(at - a.start.o)) at = i;
       return at < 0 ? null : { ...a, start: { b: a.start.b, o: at }, end: { b: a.end.b, o: at + quote.length } };
     };
     const place = (anchor: Anchor, kind: Mark["kind"], id: string, color?: string, note?: boolean) => {
@@ -416,11 +419,20 @@ function ReaderInner({ article }: { article: Article }) {
   // A text last read simply picks up where its rewriting left off; /read/x?simple=five opens it that way.
   useEffect(() => {
     const q = new URLSearchParams(window.location.search).get("simple");
+    let frame = 0;
     if (q === "plain" || q === "five") {
-      window.history.replaceState(null, "", window.location.pathname);
-      requestAnimationFrame(() => setLevel(ix, q, () => currentRef.current));
+      // The address keeps the level until it is applied, so leaving before that loses nothing.
+      frame = requestAnimationFrame(() => {
+        window.history.replaceState(null, "", window.location.pathname);
+        setLevel(ix, q, () => currentRef.current);
+        // Already at that level when it was last read: carry on with what is left of it.
+        resume(ix, () => currentRef.current);
+      });
     } else resume(ix, () => currentRef.current);
-    return () => pause(ix.article.id);
+    return () => {
+      cancelAnimationFrame(frame);
+      pause(ix.article.id);
+    };
   }, [ix]);
 
   /* ---------------- hard words on hover ---------------- */
@@ -461,6 +473,17 @@ function ReaderInner({ article }: { article: Article }) {
     },
     [articleEl, holdTerm]
   );
+
+  // Selecting puts an open card away, and one about to open: the lens takes its place.
+  useEffect(() => {
+    const onSelect = () => {
+      if (window.getSelection()?.isCollapsed !== false) return;
+      holdTerm();
+      setTermAt(null);
+    };
+    document.addEventListener("selectionchange", onSelect);
+    return () => document.removeEventListener("selectionchange", onSelect);
+  }, [holdTerm]);
 
   useEffect(() => {
     if (!toast) return;
@@ -557,13 +580,20 @@ function ReaderInner({ article }: { article: Article }) {
     }
   };
 
+  // Off the word before its card opened: it stays shut.
+  const offTerm = () => {
+    holdTerm();
+    if (termAt) leaveTerm();
+  };
+
   const onTextOver = (e: React.MouseEvent) => {
     const t = (e.target as HTMLElement).closest<HTMLElement>("[data-t]");
-    if (t) {
+    // While the reader drags over a passage, or has one selected, the words in it keep quiet: their card would cover the lens.
+    if (t && !e.buttons && window.getSelection()?.isCollapsed !== false) {
       holdTerm();
       const i = Number(t.dataset.t);
       if (termAt?.el !== t) termTimer.current = setTimeout(() => setTermAt({ i, el: t }), termAt ? 0 : 140);
-    } else if (termAt) leaveTerm();
+    } else offTerm();
     const g = (e.target as HTMLElement).closest<HTMLElement>("[data-g]");
     const id = g?.dataset.g?.split(" ").pop() ?? null;
     if (id !== useStore.getState().hoverGloss) setUI({ hoverGloss: id });
@@ -754,7 +784,7 @@ function ReaderInner({ article }: { article: Article }) {
                 </div>
               </header>
 
-              <div ref={setArticleEl} className="prose-read" onClick={onTextClick} onMouseOver={onTextOver} onMouseLeave={() => setUI({ hoverGloss: null })}>
+              <div ref={setArticleEl} className="prose-read" onClick={onTextClick} onMouseOver={onTextOver} onMouseLeave={() => (offTerm(), setUI({ hoverGloss: null }))}>
                 {pictureRuns(article.blocks).map((run) => {
                   const one = (b: (typeof run)[number]) => (
                     <Block

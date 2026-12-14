@@ -124,6 +124,8 @@ export async function pdfToArticle(file: File, onProgress?: PdfProgress): Promis
   // so that page can later be swapped for a better reading on its own.
   const segments: Block[][] = [[]];
   let title = "";
+  // Text so far, in characters. A title has at most a masthead above it; a big heading further in is a section's own.
+  let before = 0;
   const isHard = (p: number) => hard.includes(p);
   for (let p = 1; p <= pages; p++) {
     if (p > 1 && (isHard(p) || isHard(p - 1))) segments.push([]);
@@ -135,10 +137,11 @@ export async function pdfToArticle(file: File, onProgress?: PdfProgress): Promis
     }
     for (const lb of byPage.get(p) ?? []) {
       // The first top-level heading near the start is the title.
-      if (!title && p <= 2 && lb.kind === "heading" && lb.level === 1 && lb.text && lb.text.length < 200) {
+      if (!title && p <= 2 && before < 800 && lb.kind === "heading" && lb.level === 1 && lb.text && lb.text.length < 200) {
         title = plain(lb.text);
         continue;
       }
+      before += lb.text?.length ?? 0;
       const b = toBlock(lb);
       if (b) seg.push({ ...b, page: p });
     }

@@ -6,7 +6,7 @@ import type { KeyWhy } from "@/lib/key-need";
 
 const COPY: Record<KeyWhy, { title: string; line: string }> = {
   reader: { title: "You've used today's free reading", line: "Add your Together key to keep going" },
-  everyone: { title: "Free reading is resting for today", line: "Add your Together key to keep going" },
+  everyone: { title: "Free reading is resting right now", line: "Add your Together key to keep going" },
   start: { title: "Add your Together key to start", line: "Gloss here runs on your own key" },
 };
 

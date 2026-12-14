@@ -1,6 +1,7 @@
 "use client";
 
 import { keyWhy, type KeyWhy } from "./key-need";
+import { badReply, LOST } from "./trouble";
 import { flushSync } from "react-dom";
 import { create } from "zustand";
 import { isHeading, type Block } from "./article";
@@ -186,7 +187,7 @@ export async function ensurePrimer(ix: DocIndex) {
         j = await res.json();
       } catch {
         // Not JSON: a timeout or an error page on the way.
-        j = { error: busyText(res.status) };
+        j = { error: badReply(res.status) };
       }
       // Together, or Gloss's own limit, asked to slow down: wait a little and ask again, twice at most.
       if ((j.busy || (res.status === 429 && j.code !== "need_key")) && tries < 2) {
@@ -328,7 +329,7 @@ async function runPiece(ix: DocIndex, piece: Piece<Simpler>) {
       }
     }
     if (!res.ok || !res.body) {
-      let error = busyText(res.status);
+      let error = badReply(res.status);
       let needKey = false;
       let why: KeyWhy | undefined;
       try {
@@ -350,7 +351,7 @@ async function runPiece(ix: DocIndex, piece: Piece<Simpler>) {
       } else if (ev.type === "error") {
         // Together asked to slow down before writing anything: rest and ask again, as for Gloss's own limit.
         if (ev.busy && !got.size && (piece.tries ?? 0) < MAX_TRIES) busy = true;
-        else fail(ix, piece.level, ev.text, false);
+        else fail(ix, piece.level, ev.text, ev.code === "need_key", keyWhy(ev));
       }
     });
     while (true) {
@@ -377,19 +378,15 @@ async function runPiece(ix: DocIndex, piece: Piece<Simpler>) {
     if (missed.length < piece.items.length) {
       // Parts the model skipped go back in the queue as a piece of their own.
       queues.get(id)?.pieces.push({ level: piece.level, items: missed, at: doc.items.findIndex((it) => it.k === missed[0].k) });
-    } else if (!piece.tries) {
+    } else if (!piece.retried) {
       // Nothing came back at all: ask once more before saying so.
-      queues.get(id)?.pieces.push({ ...piece, tries: 1 });
+      queues.get(id)?.pieces.push({ ...piece, retried: true });
     } else {
       // Still nothing: say so, or those paragraphs would show as rewriting forever.
       fail(ix, piece.level, "Part of the text came back without a rewrite.", false);
     }
   }
 }
-
-const LOST = "The connection dropped before Gloss finished. Try again.";
-/** What a reader is told when a reply is not the JSON Gloss sends: a timeout or an error page on the way. */
-const busyText = (status: number) => (status === 504 || status === 408 ? "That took too long. Try again." : `Gloss couldn't finish that just now (${status}). Try again.`);
 
 function fail(ix: DocIndex, level: Simpler, text: string, needKey: boolean, why?: KeyWhy) {
   const id = ix.article.id;

@@ -94,9 +94,16 @@ export function KeyMenu({ side, triggerClass = barBtn }: { side?: "below" | "abo
   );
 }
 
+/** Why a key was not saved. */
+const KEY_TROUBLE = {
+  bad: "Together rejected that key. Check it and try again.",
+  busy: "That's a few tries in a row. Wait a minute, then try again.",
+  lost: "Couldn't check the key just now. Try again in a moment.",
+};
+
 function KeyPanel({ current, house, free, onSave, close }: { current: string; house: boolean | null; free: Free | null; onSave: (v: string) => void; close: () => void }) {
   const [draft, setDraft] = useState(current);
-  const [state, setState] = useState<"idle" | "checking" | "bad">("idle");
+  const [state, setState] = useState<"idle" | "checking" | keyof typeof KEY_TROUBLE>("idle");
 
   const save = async () => {
     const v = draft.trim();
@@ -109,9 +116,9 @@ function KeyPanel({ current, house, free, onSave, close }: { current: string; ho
       return;
     }
     setState("checking");
-    const ok = await validateKey(v);
-    if (!ok) {
-      setState("bad");
+    const said = await validateKey(v);
+    if (said !== "ok") {
+      setState(said);
       return;
     }
     try {
@@ -164,7 +171,7 @@ function KeyPanel({ current, house, free, onSave, close }: { current: string; ho
         aria-label="Together API key"
         className="mt-1.5 h-9 w-full rounded-lg border border-rule bg-bg px-3 text-[13px] tracking-wide text-ink outline-none focus-visible:outline-none placeholder:text-ink-4 focus:border-rule-strong"
       />
-      {state === "bad" && <p className="mt-2 text-[12.5px] text-rubric-text">Together rejected that key. Check it and try again.</p>}
+      {state !== "idle" && state !== "checking" && <p className="mt-2 text-[12.5px] text-rubric-text">{KEY_TROUBLE[state]}</p>}
       <p className="mt-2 text-[11.5px] leading-snug text-ink-4">Saved in this browser only. Reading aloud always needs your own key.</p>
       <div className="mt-3 flex items-center justify-between">
         <a href={BRAND.keysUrl} target="_blank" rel="noopener noreferrer" className="text-[12.5px] text-rubric-text underline decoration-rule-strong underline-offset-4">

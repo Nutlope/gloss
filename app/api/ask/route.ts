@@ -72,6 +72,8 @@ export async function POST(req: Request) {
     async start(controller) {
       let web: string | undefined;
       let searchUsd = 0;
+      // Together turned the request away before reading anything: nothing to charge.
+      let refused = false;
       // A search and two model calls make one answer, so their usage is added up into one receipt.
       let usage: Usage | null = null;
       const add = (u: Usage) =>
@@ -93,7 +95,10 @@ export async function POST(req: Request) {
         for await (const ev of streamChat({ messages, model, apiKey, maxTokens, signal: req.signal, ...(tools !== "none" ? { tools: [WEB_TOOL], toolChoice: tools === "offer" ? "auto" : "none" } : {}) })) {
           if (ev.type === "tool") call = ev;
           else if (ev.type === "usage") add(ev.usage);
-          else if (ev.type !== "done") controller.enqueue(send(ev));
+          else if (ev.type !== "done") {
+            if (ev.type === "error") refused ||= Boolean(ev.refused);
+            controller.enqueue(send(ev));
+          }
         }
         return call;
       };
@@ -129,7 +134,7 @@ export async function POST(req: Request) {
       } finally {
         // Charged before closing: when the reader has gone, closing throws and nothing after it runs.
         try {
-          if (free) await chargeFree(free.subject, ((usage as Usage | null)?.costUsd ?? estimateUsd(docChars, MODELS[model].inPerM)) + searchUsd);
+          if (free) await chargeFree(free.subject, ((usage as Usage | null)?.costUsd ?? (refused ? 0 : estimateUsd(docChars, MODELS[model].inPerM))) + searchUsd);
         } finally {
           release();
           try {

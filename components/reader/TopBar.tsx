@@ -131,7 +131,7 @@ export function TopBar({ currentN, pastTitle, listenFrom }: { currentN: number |
           )}
           <button
             type="button"
-            className={`${barBtn} !px-3 ${notebookOpen ? "bg-sunk text-ink" : ""}`}
+            className={`${barBtn} relative !px-3 ${notebookOpen ? "bg-sunk text-ink" : ""}`}
             onClick={() => setUI({ notebookOpen: !notebookOpen })}
             aria-pressed={notebookOpen}
             aria-label="Notebook"
@@ -141,7 +141,8 @@ export function TopBar({ currentN, pastTitle, listenFrom }: { currentN: number |
             <NotebookPen size={16} strokeWidth={1.8} />
             <span className="hidden sm:inline">Notebook</span>
             {count > 0 && (
-              <span className="min-w-[18px] rounded-full bg-[var(--rubric)] px-1.5 text-center text-[11px] font-semibold leading-[18px] tabular-nums text-white">{count}</span>
+              // On a phone the count sits on the icon's corner: beside it, it would push the account button off the screen.
+              <span className="min-w-[18px] rounded-full bg-[var(--rubric)] px-1.5 text-center text-[11px] font-semibold leading-[18px] tabular-nums text-white max-sm:absolute max-sm:right-0 max-sm:top-0 max-sm:min-w-[15px] max-sm:px-1 max-sm:text-[10px] max-sm:leading-[15px]">{count}</span>
             )}
           </button>
           <ExtensionCta compact />

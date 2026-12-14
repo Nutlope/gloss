@@ -31,6 +31,9 @@ const TEXT_BLOCK = /^(P|LI|H[2-6]|BLOCKQUOTE|PRE|DD)$/;
 /** Inside one of these a block is not plain running text, and rewriting it would lose structure. */
 const NOT_PHRASING = "p, div, ul, ol, dl, table, pre, blockquote, figure, h1, h2, h3, h4, h5, h6, section, article, aside, header, footer, nav, form, hr, iframe, video, canvas";
 
+/** Elements whose text is never shown. */
+const SILENT = /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/;
+
 const clean = (s: string) => s.replace(/\s+/g, " ").trim();
 
 function visible(el: HTMLElement): boolean {
@@ -58,7 +61,7 @@ function readText(el: HTMLElement): string {
     }
     if (n.nodeType !== 1) return;
     const e = n as HTMLElement;
-    if (/^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/.test(e.tagName)) return;
+    if (SILENT.test(e.tagName)) return;
     if (e.tagName === "BR") {
       out += " ";
       return;
@@ -206,11 +209,26 @@ function splitRuns(el: HTMLElement): HTMLElement[] | null {
     if (only && !only.matches("br, a, code, img")) box = only;
     else break;
   }
+  const real = runsOf(box);
+  return real.length < 2 ? null : wrapRuns(box, real);
+}
+
+const textOf = (nodes: Node[]) => clean(nodes.map((n) => n.textContent ?? "").join(" "));
+
+/** The paragraphs set straight inside an element: a blank line (two breaks or more) or a block of its own ends one. */
+function runsOf(box: Element): Node[][] {
   const runs: Node[][] = [[]];
   let gap: Node[] = [];
   let brs = 0;
   for (const n of Array.from(box.childNodes)) {
-    const isBr = n.nodeType === 1 && (n as Element).tagName === "BR";
+    const el = n.nodeType === 1 ? (n as Element) : null;
+    if (el && (SILENT.test(el.tagName) || el.matches(NOT_PHRASING) || el.querySelector(NOT_PHRASING))) {
+      runs.push([]);
+      gap = [];
+      brs = 0;
+      continue;
+    }
+    const isBr = el?.tagName === "BR";
     if (isBr || (gap.length && n.nodeType === 3 && !(n as Text).data.trim())) {
       gap.push(n);
       if (isBr) brs++;
@@ -223,15 +241,50 @@ function splitRuns(el: HTMLElement): HTMLElement[] | null {
     brs = 0;
     runs[runs.length - 1].push(n);
   }
-  const real = runs.filter((r) => clean(r.map((n) => n.textContent ?? "").join(" ")).length >= 2);
-  if (real.length < 2) return null;
+  return runs.filter((r) => textOf(r).length >= 2);
+}
+
+function wrapRuns(box: Element, runs: Node[][]): HTMLElement[] {
   box.setAttribute(RUNS, "");
-  return real.map((nodes) => {
+  return runs.map((nodes) => {
     const w = document.createElement(RUN);
     nodes[0].parentNode!.insertBefore(w, nodes[0]);
     w.append(...nodes);
     return w;
   });
+}
+
+/**
+ * Elements whose text is set straight inside them, with no <p> at all:
+ * <td><font>One...<br><br>Two...</font></td>, as on many older sites. The
+ * reader Gloss borrows makes paragraphs of its own for these, which can't be
+ * mapped back to the page, so they are looked for here. Only the page's main
+ * ones: the longest, and any at least a tenth as long.
+ */
+type Loose = { el: HTMLElement; /** Every paragraph, and whether it reads as prose rather than a list of links. */ runs: { nodes: Node[]; prose: boolean }[]; chars: number };
+
+function looseBoxes(doc: Document, skip: Element | null): Loose[] {
+  const seen = new Set<HTMLElement>();
+  const all: Loose[] = [];
+  for (const br of Array.from(doc.body.querySelectorAll("br"))) {
+    const el = br.parentElement;
+    if (!el || seen.has(el)) continue;
+    seen.add(el);
+    if ((skip && skip.contains(el)) || el.closest(`${CHROME}, pre, textarea, [contenteditable]`) || junk(el) || Array.from(ancestorsWithin(el, doc.body)).some(junk)) continue;
+    const runs = runsOf(el).map((nodes) => {
+      const n = textOf(nodes).length;
+      let links = 0;
+      for (const x of nodes) if (x.nodeType === 1) links += (x as Element).matches("a") ? textOf([x]).length : Array.from((x as Element).querySelectorAll("a")).reduce((a, l) => a + textOf([l]).length, 0);
+      return { nodes, prose: n >= 200 || links / n <= 0.6 };
+    });
+    const read = runs.filter((r) => r.prose);
+    const chars = read.reduce((a, r) => a + textOf(r.nodes).length, 0);
+    if (read.length >= 3 && chars >= 500 && visible(el)) all.push({ el, runs, chars });
+  }
+  all.sort((a, b) => b.chars - a.chars);
+  const kept: Loose[] = [];
+  for (const b of all) if (b.chars >= all[0].chars / 10 && !kept.some((k) => k.el.contains(b.el) || b.el.contains(k.el))) kept.push(b);
+  return kept;
 }
 
 /** Takes out the wrappers `findArticle` put around blank-line paragraphs: the page's own nodes, exactly where they were. */
@@ -244,15 +297,10 @@ export function unwrapRuns(found: Found) {
   found.runs = [];
 }
 
-export function findArticle(doc: Document, skip: Element | null): Found | null {
-  const r = byReadability(doc, skip);
-  let els = r.els;
-  if (els.length < 2) els = byParagraphs(doc, skip);
-  else els = widen(doc, els, skip);
-
-  // The innermost blocks only (a paragraph, not the list item around it), visible, with words.
+/** The innermost blocks only (a paragraph, not the list item around it), visible, with words. */
+function innermost(els: HTMLElement[]): HTMLElement[] {
   const picked = new Set(els);
-  const leaves = els.filter((el) => {
+  return els.filter((el) => {
     if (!el.isConnected || !visible(el)) return false;
     for (const other of picked) if (other !== el && el.contains(other)) return false;
     if (el.tagName !== "PRE" && el.querySelector(NOT_PHRASING)) return false;
@@ -262,16 +310,41 @@ export function findArticle(doc: Document, skip: Element | null): Found | null {
     if (el.tagName !== "PRE" && text.length < 200 && linkShare(el, text) > 0.6) return false;
     return true;
   });
-  if (!leaves.length) return null;
+}
 
+export function findArticle(doc: Document, skip: Element | null): Found | null {
+  const r = byReadability(doc, skip);
+  let els = r.els;
+  if (els.length < 2) els = byParagraphs(doc, skip);
+  else els = widen(doc, els, skip);
+
+  let leaves = innermost(els);
   const runs: HTMLElement[] = [];
+  const loose = looseBoxes(doc, skip);
+  const own: HTMLElement[] = [];
+  // Most of the article has no element of its own: its paragraphs are made, and the blocks among them (a quote, a list) kept.
+  if (loose.reduce((a, b) => a + b.chars, 0) > leaves.reduce((a, el) => a + clean(el.textContent ?? "").length, 0)) {
+    leaves = innermost(loose.flatMap((b) => Array.from(b.el.querySelectorAll<HTMLElement>("p, li, h2, h3, h4, h5, h6, blockquote, pre, dd"))));
+    for (const b of loose) {
+      // A list of links is wrapped too, so it keeps its lines, but not rewritten.
+      const made = wrapRuns(b.el, b.runs.map((r) => r.nodes));
+      runs.push(...made);
+      own.push(...made.filter((_, i) => b.runs[i].prose));
+    }
+  }
+  if (!leaves.length && !own.length) return null;
+
   const blocks = leaves.flatMap((el) => {
-    if (!/^(P|BLOCKQUOTE|DD)$/.test(el.tagName)) return [el];
+    if (/^(PRE|LI|H[1-6])$/.test(el.tagName)) return [el];
     const split = splitRuns(el);
     if (!split) return [el];
     runs.push(...split);
     return split;
   });
+  if (own.length) {
+    blocks.push(...own);
+    blocks.sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+  }
 
   let n = 0;
   let h = 0;

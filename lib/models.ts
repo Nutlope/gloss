@@ -78,5 +78,9 @@ export type StreamEvent =
   | { type: "content"; text: string }
   | { type: "usage"; usage: Usage }
   | { type: "done" }
-  /** `busy`: Together asked to slow down (429, 503); asking again after a rest is the cure. */
-  | { type: "error"; text: string; busy?: boolean };
+  /**
+   * `busy`: Together asked to slow down (429, 503); asking again after a rest is the cure.
+   * `refused`: it turned the request away before reading it, so it cost nothing.
+   * `code` and `reason`: the shared key is the trouble, and the reader's own gets them going (lib/key-need.ts).
+   */
+  | { type: "error"; text: string; busy?: boolean; refused?: boolean; code?: "need_key"; reason?: "everyone" };

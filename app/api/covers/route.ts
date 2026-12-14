@@ -31,6 +31,7 @@ export async function POST(req: Request) {
     if (!free.ok) return needKey(free);
   }
   const r = await paintCover({ scene, topic: body.topic, apiKey, signal: req.signal });
+  if (!r.ok && r.code && free) return needKey({ ...free, ok: false, reason: "everyone" });
   if (!r.ok) return Response.json({ error: r.error }, { status: 502 });
   if (free) await chargeFree(free.subject, COVER_USD);
 
