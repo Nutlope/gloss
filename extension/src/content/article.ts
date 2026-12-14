@@ -280,18 +280,22 @@ function readBox(box: HTMLElement, skip: Element | null, known: Set<HTMLElement>
   const blocks: HTMLElement[] = [];
   const aside = (el: Element) => el.matches(CHROME) || JUNK_WORD.test(`${el.getAttribute("class") ?? ""} ${el.id}`);
   const walk = (el: Element) => {
-    const runs = proseRuns(el);
+    // A wrapper with no box of its own (display: contents) shows its text all the same; a hidden one can still hold shown blocks.
+    const runs = visible(el as HTMLElement) || getComputedStyle(el).display === "contents" ? proseRuns(el) : [];
     if (runs.length) wraps.push({ el, runs });
     for (const c of Array.from(el.children)) if (c.matches(APART) || c.querySelector(APART)) visit(c as HTMLElement);
   };
   const visit = (el: HTMLElement) => {
-    if (SILENT.test(el.tagName) || (skip && (el === skip || skip.contains(el))) || !visible(el)) return;
+    if (SILENT.test(el.tagName) || (skip && (el === skip || skip.contains(el)))) return;
     if (known.has(el)) return void blocks.push(el);
     // Not the article's, except what the reader already took for it: a <header> can hold its first lines.
     if (aside(el)) return void blocks.push(...[...known].filter((k) => el.contains(k)));
-    if (el.matches("h1, dt, hr, iframe, video, canvas")) return;
+    if (el.matches("h1, hr, iframe, video, canvas") || (el.tagName === "DT" && !el.querySelector(APART))) return;
     // Cells and captions stay as they are; whole paragraphs inside them are read.
-    if (el.matches("table, figure, form")) return void blocks.push(...innermost(Array.from(el.querySelectorAll<HTMLElement>("p, li, h2, h3, h4, h5, h6, blockquote, pre, dd"))));
+    if (el.matches("table, figure, form")) {
+      const inside = Array.from(el.querySelectorAll<HTMLElement>("p, li, h2, h3, h4, h5, h6, blockquote, pre, dd"));
+      return void blocks.push(...innermost(inside.filter((b) => known.has(b) || (!(skip && skip.contains(b)) && !aside(b) && !Array.from(ancestorsWithin(b, el)).some(aside)))));
+    }
     if (el.matches("ul, ol, dl")) return Array.from(el.children).forEach((c) => visit(c as HTMLElement));
     const whole = el.matches("p, li, dd, blockquote, pre, h2, h3, h4, h5, h6") ? NOT_PHRASING : APART;
     if (el.tagName === "PRE" || !el.querySelector(whole)) return void blocks.push(...innermost([el]));
