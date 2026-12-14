@@ -29,7 +29,10 @@ const TAG = "data-gloss-i";
 /** Elements Readability may hand back as a block of text. */
 const TEXT_BLOCK = /^(P|LI|H[2-6]|BLOCKQUOTE|PRE|DD)$/;
 /** Inside one of these a block is not plain running text, and rewriting it would lose structure. */
-const NOT_PHRASING = "p, div, ul, ol, dl, table, pre, blockquote, figure, h1, h2, h3, h4, h5, h6, section, article, main, center, aside, header, footer, nav, form, hr, iframe, video, canvas";
+const NOT_PHRASING = "p, div, ul, ol, dl, table, pre, blockquote, figure, h1, h2, h3, h4, h5, h6, section, article, aside, header, footer, nav, form, hr, iframe, video, canvas";
+
+/** The same for an article set straight in its box, where a <main> or <center> stands apart as a block of its own. */
+const APART = `${NOT_PHRASING}, main, center`;
 
 /** Elements whose text is never shown. */
 const SILENT = /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/;
@@ -216,13 +219,13 @@ function splitRuns(el: HTMLElement): HTMLElement[] | null {
 const textOf = (nodes: Node[]) => clean(nodes.map((n) => n.textContent ?? "").join(" "));
 
 /** The paragraphs set straight inside an element: a blank line (two breaks or more) or a block of its own ends one. */
-function runsOf(box: Element): Node[][] {
+function runsOf(box: Element, blocks = NOT_PHRASING): Node[][] {
   const runs: Node[][] = [[]];
   let gap: Node[] = [];
   let brs = 0;
   for (const n of Array.from(box.childNodes)) {
     const el = n.nodeType === 1 ? (n as Element) : null;
-    if (el && (SILENT.test(el.tagName) || el.matches(NOT_PHRASING) || el.querySelector(NOT_PHRASING))) {
+    if (el && (SILENT.test(el.tagName) || el.matches(blocks) || el.querySelector(blocks))) {
       runs.push([]);
       gap = [];
       brs = 0;
@@ -256,7 +259,7 @@ function wrapRuns(box: Element, runs: Node[][]): HTMLElement[] {
 
 /** Every paragraph set straight inside an element, and whether it reads as prose rather than a list of links. */
 function proseRuns(el: Element): { nodes: Node[]; prose: boolean }[] {
-  return runsOf(el).map((nodes) => {
+  return runsOf(el, APART).map((nodes) => {
     const n = textOf(nodes).length;
     let links = 0;
     for (const x of nodes) if (x.nodeType === 1) links += (x as Element).matches("a") ? textOf([x]).length : Array.from((x as Element).querySelectorAll("a")).reduce((a, l) => a + textOf([l]).length, 0);
@@ -265,7 +268,7 @@ function proseRuns(el: Element): { nodes: Node[]; prose: boolean }[] {
 }
 
 /** JUNK as whole words, for blocks within the article itself, where "shared" or "commentary" is no sign of a side box. */
-const JUNK_WORD = /(^|[-_\s])(related|recommend(ed|ations?)?|promos?|newsletter|subscribe|share|social|comments?|sidebar|avatar|byline|adverts?|advertisement|sponsor(ed)?|teaser|carousel|menu|breadcrumbs?|cookies?|consent|ads?)([-_\s]|$)/i;
+const JUNK_WORD = /(^|[-_\s])(related|recommend(ed|ations?)?|promos?|newsletter|subscribe|share|social|comments?|sidebar|avatar|authors?|byline|adverts?|advertisement|sponsor(ed)?|teaser|carousel|menu|breadcrumbs?|cookies?|consent|ads?)([-_\s]|$)/i;
 
 /** Elements that only group text: one may hold paragraphs of its own, with no <p>, beside the blocks inside it. */
 const WRAPPER = "div, section, article, main, center, font, span";
@@ -275,8 +278,8 @@ function blocksIn(box: HTMLElement, skip: Element | null, known: Set<HTMLElement
   const aside = (el: Element) => JUNK_WORD.test(`${el.getAttribute("class") ?? ""} ${el.id}`);
   return Array.from(box.querySelectorAll<HTMLElement>(`p, li, h2, h3, h4, h5, h6, blockquote, pre, dd, ${WRAPPER}`)).filter((el) => {
     // A <font> or <span> among the words is part of its paragraph; it counts only when it groups blocks.
-    if (el.matches("font, span") && !el.querySelector(NOT_PHRASING)) return false;
-    if (el.matches(WRAPPER) && el.closest("table, figure, form, li, blockquote, pre") !== box.closest("table, figure, form, li, blockquote, pre")) return false;
+    if (el.matches("font, span") && !el.querySelector(APART)) return false;
+    if (el.matches(WRAPPER) && el.closest("table, figure, form, p, li, dd, blockquote, pre") !== box.closest("table, figure, form, p, li, dd, blockquote, pre")) return false;
     if ((skip && skip.contains(el)) || !visible(el)) return false;
     // What the reader already took for the article is, wherever it sits: a <header> can hold its first lines.
     return known.has(el) || (!el.closest(CHROME) && !aside(el) && !Array.from(ancestorsWithin(el, box)).some(aside));
@@ -360,7 +363,7 @@ export function findArticle(doc: Document, skip: Element | null): Found | null {
         )
       : [];
     leaves = [...new Set([...beside, ...innermost(heads), ...innermost(inner)])];
-    const boxes = [...loose, ...inner.filter((el) => el.matches(WRAPPER) && el.querySelector(NOT_PHRASING)).map((el) => ({ el, runs: proseRuns(el) }))];
+    const boxes = [...loose, ...inner.filter((el) => el.matches(WRAPPER) && el.querySelector(APART)).map((el) => ({ el, runs: proseRuns(el) }))];
     for (const b of boxes) {
       if (!b.runs.length) continue;
       // A list of links is wrapped too, so it keeps its lines, but not rewritten.
