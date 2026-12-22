@@ -1,18 +1,24 @@
-// Builds the extension into dist/, then packs dist/ into public/gloss-extension.zip
-// for the site's download button. `--watch` rebuilds on change and skips the zip.
-// `--local` builds a copy that talks to the dev server on localhost:3100 instead,
-// into dist-local/, named "Gloss (local)" so it can sit beside the real one.
+// Builds the extension into dist/, checks it against the Chrome Web Store's rules, and packs it
+// into public/gloss-extension.zip: the file to upload to the store, and the site's download
+// until the extension is listed there. `--watch` rebuilds on change and skips the zip.
+// `--local` builds a copy that talks to the dev server on localhost:3100 instead, into
+// dist-local/, named "Gloss (local)" so it can sit beside the real one. `--server=https://...`
+// does the same for a Gloss server of your own, into dist-own/.
 import { build, context } from "esbuild";
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { basename, dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { check } from "./check.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const local = process.argv.includes("--local");
-const dist = join(here, local ? "dist-local" : "dist");
+const HOME = "https://www.usegloss.io";
+const own = process.argv.find((a) => a.startsWith("--server="))?.slice("--server=".length);
+const server = new URL(own ?? (local ? "http://localhost:3100" : HOME)).origin;
+const out = process.argv.find((a) => a.startsWith("--out="))?.slice("--out=".length);
+const dist = out ?? join(here, server === HOME ? "dist" : local ? "dist-local" : "dist-own");
 const zipPath = join(here, "..", "public", "gloss-extension.zip");
 const watch = process.argv.includes("--watch");
-const server = local ? "http://localhost:3100" : "https://www.usegloss.io";
 
 const options = {
   entryPoints: ["background", "content", "site", "options", "key"].map((n) => join(here, "src", `${n}.ts`)),
@@ -23,20 +29,18 @@ const options = {
   // Kept readable: store reviewers read it, and so can anyone curious.
   minify: false,
   legalComments: "inline",
-  logLevel: "info",
+  logLevel: out ? "warning" : "info",
   define: { __GLOSS_SERVER__: JSON.stringify(server) },
 };
 
 rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });
 cpSync(join(here, "static"), dist, { recursive: true });
-if (local) {
+if (server !== HOME) {
+  // Every address of the real site becomes this server's: permissions, the content security policy, links.
+  for (const f of ["manifest.json", "options.html"]) writeFileSync(join(dist, f), readFileSync(join(dist, f), "utf8").replaceAll(HOME, server));
   const manifest = JSON.parse(readFileSync(join(dist, "manifest.json"), "utf8"));
-  manifest.name = "Gloss (local)";
-  manifest.short_name = "Gloss (local)";
-  manifest.host_permissions = [...manifest.host_permissions, `${server}/*`];
-  // The dev server's pages learn the extension is there, as the real site's do.
-  manifest.content_scripts[0].matches.push(`${server}/*`);
+  manifest.name = manifest.short_name = `Gloss (${local ? "local" : new URL(server).host})`;
   writeFileSync(join(dist, "manifest.json"), JSON.stringify(manifest, null, 2));
 }
 
@@ -45,7 +49,11 @@ if (watch) {
   await ctx.watch();
 } else {
   await build(options);
-  if (local) process.exit(0);
+  if (server !== HOME) {
+    console.log(`Built ${basename(dist)}, which talks to ${server}`);
+    process.exit(0);
+  }
+  check(dist);
   writeFileSync(zipPath, zip(dist));
   console.log(`Packed ${relative(process.cwd(), zipPath)} (${(statSync(zipPath).size / 1024).toFixed(0)} KB)`);
 }

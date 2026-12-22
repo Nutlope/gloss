@@ -4,6 +4,10 @@ import { keyWhy, type KeyWhy } from "../../../lib/key-need";
 import { badReply } from "../../../lib/trouble";
 import type { ApiReply } from "../shared";
 
+/** True once the browser has updated or removed the extension under an open page: its old copy is cut off for good. */
+export const gone = () => !chrome.runtime?.id;
+const UPDATED = "Gloss was just updated. Open it again from the toolbar to keep going.";
+
 export type Handlers = {
   head?: (status: number, ok: boolean) => void;
   chunk?: (text: string) => void;
@@ -17,7 +21,14 @@ export const freeListeners = new Set<(left: number) => void>();
 /** Sends a request; returns a function that stops it. */
 export function post(path: string, body: unknown, on: Handlers): () => void {
   let over = false;
-  const port = chrome.runtime.connect({ name: "gloss-api" });
+  let port: chrome.runtime.Port;
+  try {
+    port = chrome.runtime.connect({ name: "gloss-api" });
+  } catch {
+    // The browser updated Gloss while this page was open: this copy can no longer reach it.
+    queueMicrotask(() => on.fail?.(UPDATED));
+    return () => {};
+  }
   port.onMessage.addListener((m: ApiReply) => {
     if (over) return;
     if (m.type === "head") {
@@ -38,7 +49,7 @@ export function post(path: string, body: unknown, on: Handlers): () => void {
   port.onDisconnect.addListener(() => {
     if (over) return;
     over = true;
-    on.fail?.("Gloss lost its connection. Try again.");
+    on.fail?.(gone() ? UPDATED : "Gloss lost its connection. Try again.");
   });
   port.postMessage({ path, body });
   return () => {

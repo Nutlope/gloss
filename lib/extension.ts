@@ -3,20 +3,28 @@
 import { useEffect, useState } from "react";
 
 /**
- * The browser extension, as the site offers it. Until it is listed on the
- * Chrome Web Store (NEXT_PUBLIC_CHROME_STORE_URL), it is a zip to load
- * unpacked, built from extension/ by `npm run build` there.
+ * The browser extension, as the site offers it. Once it is listed on the
+ * Chrome Web Store, set NEXT_PUBLIC_CHROME_STORE_URL to its page there and the
+ * site offers only that. Until then it is a zip to load by hand, built from
+ * extension/ by `npm run build` there.
  */
 export const EXTENSION = {
   storeUrl: process.env.NEXT_PUBLIC_CHROME_STORE_URL ?? "",
   zip: "/gloss-extension.zip",
 };
 
-/** True once the extension has said it is installed (it marks the Gloss site's pages). */
-export function useExtensionInstalled(): boolean {
-  const [on, setOn] = useState(false);
+/**
+ * How the extension got here, once it has said it is installed (it marks the
+ * Gloss site's pages): from the store, or loaded by hand, as every copy before
+ * 1.1 was. A copy loaded by hand never updates itself.
+ */
+export function useExtensionInstalled(): false | "store" | "hand" {
+  const [on, setOn] = useState<false | "store" | "hand">(false);
   useEffect(() => {
-    const check = () => setOn(Boolean(document.documentElement.dataset.glossExtension));
+    const check = () => {
+      const d = document.documentElement.dataset;
+      setOn(d.glossExtension ? (d.glossFrom === "store" ? "store" : "hand") : false);
+    };
     check();
     window.addEventListener("gloss:extension", check);
     return () => window.removeEventListener("gloss:extension", check);
