@@ -1,58 +1,62 @@
 /** What the extension's pieces say to each other, and the reader's settings. */
 
-import type { Simpler } from "../../lib/simple";
+import type { Primer, Simpler } from "../../lib/simple";
 
-/** Set by the build: www.usegloss.io, or the dev server for a `--local` build. */
+/** Set by the build: www.usegloss.io, or another server for a `--local` or `--server=` build. */
 declare const __GLOSS_SERVER__: string;
-export const DEFAULT_SERVER = __GLOSS_SERVER__;
+export const SERVER = __GLOSS_SERVER__;
 
-export type Settings = {
-  /** The Gloss server the requests go to, without a trailing slash. */
-  server: string;
-  /** The reader's own Together key; empty uses Gloss's free daily allowance. */
-  apiKey: string;
+/** What a page needs to know. Never the reader's key, only the service worker has that. */
+export type PageSettings = {
   /** What the toolbar button switches to. */
   level: Simpler;
   /** Underline the hard words. */
   words: boolean;
+  /** The reader has read what Gloss sends and allowed it. Nothing is sent before that. */
+  agreed: boolean;
 };
 
-export async function getSettings(): Promise<Settings> {
-  const s = (await chrome.storage.local.get(["server", "apiKey", "level", "words"])) as Partial<Settings>;
-  return {
-    server: (typeof s.server === "string" && /^https?:\/\//.test(s.server) ? s.server : DEFAULT_SERVER).replace(/\/+$/, ""),
-    apiKey: typeof s.apiKey === "string" ? s.apiKey.trim() : "",
-    level: s.level === "five" ? "five" : "plain",
-    words: s.words !== false,
-  };
-}
+/** Raise this when what Gloss sends changes, and every reader is asked again. */
+export const CONSENT = 1;
 
-/** The settings a page needs, read without the reader's key: only the service worker ever holds that. */
-export async function getPageSettings(): Promise<PageSettings> {
-  const s = (await chrome.storage.local.get(["server", "level", "words"])) as Partial<Settings>;
-  return {
-    server: (typeof s.server === "string" && /^https?:\/\//.test(s.server) ? s.server : DEFAULT_SERVER).replace(/\/+$/, ""),
-    level: s.level === "five" ? "five" : "plain",
-    words: s.words !== false,
-  };
-}
-export type PageSettings = Omit<Settings, "apiKey">;
-
-/** The server routes the page may call through the extension. */
+/** The server routes a page may call through the extension. */
 export const ALLOWED_PATHS = ["/api/simple", "/api/simplify", "/api/ask"];
 
-export type ToContent = { type: "ping" } | { type: "toggle"; shortcut?: string } | { type: "explain"; text?: string; shortcut?: string };
+/** The rewrites kept for one page, so coming back to it asks for nothing again. */
+export type Kept = { sig: string; primer?: Primer; plain: Record<string, string>; five: Record<string, string>; t: number };
+
+export type ToContent =
+  | { type: "ping" }
+  | { type: "toggle"; shortcut?: string }
+  | { type: "explain"; text?: string; shortcut?: string }
+  /** The reader added or removed their key: only which of the two, never the key. */
+  | { type: "key"; added: boolean };
+
 export type ToBackground =
+  /* From a page Gloss is open on. */
+  | { type: "settings" }
+  | { type: "set"; level?: Simpler; words?: boolean }
+  | { type: "agree" }
   | { type: "options" }
-  | { type: "open"; url: string }
+  /** Opens a page of the Gloss site in a new tab. */
+  | { type: "open"; path: string }
   /** The small window for the reader's Together key, over the page they are on. */
   | { type: "key" }
   /** Today's free use on the shared key, and whether the reader has their own. */
   | { type: "free" }
+  /** The rewrites kept for a page of the asking site; the worker adds which site itself. */
+  | { type: "pageGet"; path: string }
+  | { type: "pagePut"; path: string; kept: Kept }
+  /** The shortcut the browser gave the extension, empty when it gave none. The Gloss site shows it too. */
+  | { type: "shortcut" }
+  /* From the extension's own windows only. */
   /** Check a key with Together (through the Gloss server), then keep it. Empty removes it. */
   | { type: "saveKey"; key: string }
-  /** The shortcut the browser gave the extension, empty when it gave none, for the Gloss site to show. */
-  | { type: "shortcut" };
+  /** How many pages' rewrites are kept here. */
+  | { type: "keptCount" }
+  | { type: "forgetPages" }
+  /** Take the permission back: Gloss asks again before the next page. */
+  | { type: "disagree" };
 
 /** Today's free reading, as the server counts it: the share left (0 to 1), and whether it knows who you are. */
 export type Free = { own: boolean; house: boolean; left: number | null; signedIn: boolean };

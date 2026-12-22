@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { TopBar } from "@/components/ui/TopBar";
@@ -102,11 +103,13 @@ export function Landing() {
   );
 
   // A link handed in from elsewhere, by the bookmarklet or a share: /?url=… opens it, /?save=… shelves it for later.
+  // The extension puts it after a # instead (/#url=…), which browsers never send to a server.
   const handed = useRef(false);
   useEffect(() => {
     if (!hydrated || handed.current) return;
     handed.current = true;
-    const q = new URLSearchParams(window.location.search);
+    const hash = new URLSearchParams(window.location.hash.slice(1));
+    const q = hash.has("url") ? hash : new URLSearchParams(window.location.search);
     const later = q.has("save");
     const raw = (q.get("save") ?? q.get("url") ?? "").trim();
     if (!raw) return;
@@ -241,7 +244,7 @@ export function Landing() {
       <TopBar />
 
       {/* One screen: the headline and the link bar centred in the room above, and the desk at the foot. */}
-      <main className="relative flex flex-1 flex-col pb-[clamp(20px,4vh,44px)]">
+      <main className="relative flex flex-1 flex-col pb-[clamp(10px,2vh,18px)]">
         <div className="flex flex-1 flex-col justify-center pb-[clamp(16px,3vh,36px)] pt-[clamp(16px,5vh,96px)]">
           <Hero above={<ExtensionChip />}>
             <ImportBar
@@ -261,6 +264,9 @@ export function Landing() {
           </Hero>
         </div>
         <HomeBelow />
+        <p className="home-privacy">
+          <Link href="/privacy">Privacy policy</Link>
+        </p>
       </main>
 
       <ShelfSheet

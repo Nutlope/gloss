@@ -2977,6 +2977,93 @@ a.desk-tile:focus-visible {
   color: var(--ink-4);
 }
 
+.ext-privacy a,
+.home-privacy a {
+  text-decoration: underline;
+  text-decoration-color: var(--rule-strong);
+  text-underline-offset: 3px;
+  transition: color 0.15s;
+}
+
+.ext-privacy a:hover,
+.home-privacy a:hover {
+  color: var(--ink);
+}
+
+/* The home page's last line, inside the room already under the desk. */
+.home-privacy {
+  height: 18px;
+  margin-top: 12px;
+  text-align: center;
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--ink-3);
+}
+
+/* ---------------- the privacy policy ---------------- */
+.policy {
+  width: 100%;
+  max-width: 41rem;
+  margin: 0 auto;
+  padding: clamp(28px, 6vh, 64px) 24px 96px;
+  font-size: 16px;
+  line-height: 1.65;
+  color: var(--ink-2);
+}
+
+.policy h1 {
+  font-family: var(--font-serif);
+  font-size: clamp(2.3rem, 6vw, 3.1rem);
+  font-weight: 380;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+}
+
+.policy h2 {
+  margin-top: 40px;
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  font-weight: 420;
+  line-height: 1.25;
+  letter-spacing: -0.012em;
+  color: var(--ink);
+}
+
+.policy p {
+  margin-top: 14px;
+  text-wrap: pretty;
+}
+
+.policy .policy-date {
+  margin-top: 10px;
+  font-size: 14px;
+  color: var(--ink-3);
+}
+
+.policy ul {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+  padding-left: 1.2em;
+  list-style: disc;
+}
+
+.policy li::marker {
+  color: var(--ink-4);
+}
+
+.policy a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--rule-strong);
+  text-underline-offset: 3px;
+}
+
+.policy a:hover {
+  text-decoration-color: var(--rubric);
+}
+
 /* The demo: a browser window with a technical page in it, and Gloss's dial floating over the page. */
 .ext-window {
   overflow: hidden;

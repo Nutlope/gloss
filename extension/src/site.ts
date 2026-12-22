@@ -5,8 +5,10 @@
  */
 import type { ToBackground } from "./shared";
 
-const version = chrome.runtime.getManifest().version;
+const { version, update_url } = chrome.runtime.getManifest();
 document.documentElement.dataset.glossExtension = version;
+// A store sets where updates come from; a copy loaded by hand has none and never updates itself.
+document.documentElement.dataset.glossFrom = update_url ? "store" : "hand";
 window.dispatchEvent(new CustomEvent("gloss:extension", { detail: version }));
 
 const ask: ToBackground = { type: "shortcut" };

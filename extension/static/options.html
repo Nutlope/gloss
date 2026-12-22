@@ -40,17 +40,23 @@
       .row { margin-top: 14px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
       .check { margin-top: 14px; display: flex; gap: 10px; align-items: center; cursor: pointer; }
       .check input { accent-color: var(--pen); width: 16px; height: 16px; }
-      input[type="password"], input[type="text"], input[type="url"] { flex: 1; min-width: 220px; height: 40px; padding: 0 14px; border: 1px solid var(--rule-strong); border-radius: 10px; background: var(--bg); color: var(--ink); font: inherit; font-size: 14px; outline: none; }
-      input:focus { border-color: var(--pen); }
+      input[type="password"] { flex: 1; min-width: 220px; height: 40px; padding: 0 14px; border: 1px solid var(--rule-strong); border-radius: 10px; background: var(--bg); color: var(--ink); font: inherit; font-size: 14px; }
+      input[type="password"]:focus { border-color: var(--pen); outline: none; }
       button { height: 40px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--ink); color: var(--raised); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
       button.quiet { background: var(--sunk); color: var(--ink); }
       kbd { font: inherit; font-size: 14px; padding: 4px 10px; border-radius: 8px; background: var(--sunk); border: 1px solid var(--rule); }
       a { color: var(--pen-text); text-underline-offset: 3px; }
-      .saved { font-size: 13px; color: var(--good); opacity: 0; transition: opacity 0.2s; }
-      .saved.on { opacity: 1; }
-      details { margin-top: 28px; }
-      summary { cursor: pointer; color: var(--ink-3); font-size: 14px; }
-      details section { margin-top: 12px; }
+      button:disabled { opacity: 0.6; cursor: default; }
+      :focus-visible { outline: 2px solid color-mix(in oklab, var(--pen) 55%, transparent); outline-offset: 2px; }
+      .own span { flex: 1; font-size: 14px; font-weight: 500; }
+      .own i { display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 99px; background: var(--good); vertical-align: 1px; }
+      .msg { font-size: 13px; }
+      .msg:not(:empty) { margin-top: 10px; }
+      .msg.bad { color: var(--pen-text); }
+      .msg.good { color: var(--good); }
+      .line { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--rule); display: flex; gap: 16px; align-items: center; justify-content: space-between; min-height: 55px; font-size: 14px; color: var(--ink-2); }
+      .line button { flex: none; }
+      [hidden] { display: none !important; }
       footer { margin-top: 36px; font-size: 13.5px; color: var(--ink-3); }
     </style>
   </head>
@@ -83,28 +89,32 @@
 
       <section>
         <h2>Your Together key</h2>
-        <p class="hint">Gloss comes with a little free reading each day. With your own key from <a href="https://api.together.ai/settings/api-keys" target="_blank" rel="noopener">Together AI</a> there's no daily limit. It stays in this browser and is only sent to the Gloss server.</p>
-        <div class="row">
-          <input type="password" id="key" placeholder="Paste your key" autocomplete="off" spellcheck="false" />
-          <button id="saveKey" type="button">Save</button>
-          <span class="saved" id="keySaved">Saved</span>
+        <p class="hint">Gloss comes with a little free reading each day. With your own key from <a href="https://api.together.ai/settings/api-keys" target="_blank" rel="noopener">Together AI</a> there's no daily limit. It is kept encrypted in this browser and goes only to Gloss, along with your own requests.</p>
+        <div class="row own" id="own" hidden>
+          <span><i></i>Using your key, with no daily limit</span>
+          <button class="quiet" id="removeKey" type="button">Remove it</button>
+        </div>
+        <form class="row" id="keyForm">
+          <input type="password" id="key" aria-label="Your Together key" placeholder="Paste your key" autocomplete="off" spellcheck="false" />
+          <button id="saveKey" type="submit">Save</button>
+        </form>
+        <p class="msg" id="keyMsg" role="status"></p>
+      </section>
+
+      <section>
+        <h2>Your privacy</h2>
+        <p class="hint">Gloss reads a page only after you click its button, press a shortcut or choose it from the right-click menu. The page's text goes to the Gloss server and Together AI to be explained, and Gloss doesn't keep it there. The <a href="https://www.usegloss.io/privacy" target="_blank" rel="noopener">privacy policy</a> has the details.</p>
+        <div class="line">
+          <span id="kept">Rewrites of the last pages you opened are kept in this browser.</span>
+          <button class="quiet" id="forget" type="button">Clear them</button>
+        </div>
+        <div class="line">
+          <span id="allowed">You haven't allowed Gloss to read pages yet. It asks the first time you open it.</span>
+          <button class="quiet" id="disagree" type="button" hidden>Stop allowing</button>
         </div>
       </section>
 
-      <details>
-        <summary>Use your own Gloss server</summary>
-        <section>
-          <h2>Gloss server</h2>
-          <p class="hint">Gloss is open source. If you run your own copy, point the extension at it here.</p>
-          <div class="row">
-            <input type="url" id="server" placeholder="https://www.usegloss.io" spellcheck="false" />
-            <button id="saveServer" type="button">Save</button>
-            <span class="saved" id="serverSaved">Saved</span>
-          </div>
-        </section>
-      </details>
-
-      <footer>Gloss only reads a page after you click its button, press the shortcut or choose it from the right-click menu.</footer>
+      <footer><span id="version"></span> Gloss is <a href="https://github.com/Nutlope/gloss" target="_blank" rel="noopener">open source</a>.</footer>
     </main>
     <script src="options.js"></script>
   </body>
