@@ -1,67 +1,85 @@
-/** The settings page: how simple, the shortcut, the reader's own key and server. */
+/** The settings page: how simple, the shortcut, the reader's own key, and what Gloss keeps. */
 
-import { DEFAULT_SERVER, getSettings, type ToBackground } from "./shared";
+import { CONSENT, type Free, type ToBackground } from "./shared";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const ask = <T>(msg: ToBackground) => chrome.runtime.sendMessage(msg) as Promise<T>;
 
-function flash(id: string) {
-  const el = $(id);
-  el.classList.add("on");
-  setTimeout(() => el.classList.remove("on"), 1600);
+function say(text: string, tone: "" | "bad" | "good" = "") {
+  $("keyMsg").textContent = text;
+  $("keyMsg").className = `msg ${tone}`;
+}
+
+async function showKey() {
+  const own = Boolean((await ask<Free | null>({ type: "free" }).catch(() => null))?.own);
+  $("own").hidden = !own;
+  $<HTMLInputElement>("key").placeholder = own ? "Paste a different key" : "Paste your key";
+}
+
+async function showPrivacy() {
+  const kept = (await ask<number | null>({ type: "keptCount" }).catch(() => null)) ?? 0;
+  $("kept").textContent = kept ? `Rewrites of ${kept === 1 ? "one page" : `${kept} pages`} are kept in this browser, so they open at once next time.` : "No pages are kept in this browser right now.";
+  $<HTMLButtonElement>("forget").hidden = !kept;
+  const { agreed } = (await chrome.storage.local.get("agreed")) as { agreed?: number };
+  const yes = agreed === CONSENT;
+  $("allowed").textContent = yes ? "You've allowed Gloss to read the pages you open it on." : "Gloss will ask for your permission the next time you open it on a page.";
+  $("disagree").hidden = !yes;
 }
 
 async function init() {
-  const s = await getSettings();
+  const s = (await chrome.storage.local.get(["level", "words"])) as { level?: string; words?: boolean };
   document.querySelectorAll<HTMLInputElement>('input[name="level"]').forEach((r) => {
-    r.checked = r.value === s.level;
+    r.checked = r.value === (s.level === "five" ? "five" : "plain");
     r.addEventListener("change", () => r.checked && chrome.storage.local.set({ level: r.value }));
   });
   const words = $<HTMLInputElement>("words");
-  words.checked = s.words;
+  words.checked = s.words !== false;
   words.addEventListener("change", () => chrome.storage.local.set({ words: words.checked }));
 
-  const all = await chrome.commands.getAll();
-  const sc = all.find((c) => c.name === "_execute_action")?.shortcut;
-  $("shortcut").textContent = sc || "Not set";
+  const showShortcut = async () => {
+    const all = await chrome.commands.getAll();
+    $("shortcut").textContent = all.find((c) => c.name === "_execute_action")?.shortcut || "Not set";
+  };
+  void showShortcut();
+  // Back from the browser's shortcuts page, or from reading more pages: what is shown catches up.
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible") return;
+    void showShortcut();
+    void showPrivacy();
+  });
   $("change").addEventListener("click", () => chrome.tabs.create({ url: "chrome://extensions/shortcuts" }));
 
-  const key = $<HTMLInputElement>("key");
-  key.value = s.apiKey;
-  key.addEventListener("input", () => key.setCustomValidity(""));
-  $("saveKey").addEventListener("click", async () => {
-    // Checked with Together first, as the key window does; an empty field removes the key.
-    const r = (await chrome.runtime.sendMessage({ type: "saveKey", key: key.value } satisfies ToBackground)) as { ok: boolean; error?: string };
-    if (!r.ok) {
-      key.setCustomValidity(r.error ?? "That key didn't work.");
-      key.reportValidity();
-      return;
-    }
-    flash("keySaved");
+  $<HTMLFormElement>("keyForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const input = $<HTMLInputElement>("key");
+    if (!input.value.trim()) return input.focus();
+    const save = $<HTMLButtonElement>("saveKey");
+    save.disabled = true;
+    say("Checking it with Together");
+    const r = (await ask<{ ok: boolean; error?: string } | null>({ type: "saveKey", key: input.value }).catch(() => null)) ?? { ok: false };
+    save.disabled = false;
+    if (!r.ok) return say(r.error ?? "Something went wrong. Try again.", "bad");
+    input.value = "";
+    say("Saved.", "good");
+    void showKey();
+  });
+  $("removeKey").addEventListener("click", async () => {
+    await ask({ type: "saveKey", key: "" });
+    say("Removed. Gloss is back on the free daily reading.");
+    void showKey();
   });
 
-  const server = $<HTMLInputElement>("server");
-  server.value = s.server === DEFAULT_SERVER ? "" : s.server;
-  $("saveServer").addEventListener("click", async () => {
-    const raw = server.value.trim().replace(/\/+$/, "");
-    if (!raw) {
-      await chrome.storage.local.remove("server");
-      return flash("serverSaved");
-    }
-    let origin: string;
-    try {
-      origin = new URL(raw).origin;
-    } catch {
-      server.setCustomValidity("That doesn't look like a web address.");
-      server.reportValidity();
-      return;
-    }
-    server.setCustomValidity("");
-    // The extension may only talk to a server the reader allowed.
-    const granted = await chrome.permissions.request({ origins: [`${origin}/*`] });
-    if (!granted) return;
-    await chrome.storage.local.set({ server: origin });
-    flash("serverSaved");
+  $("forget").addEventListener("click", async () => {
+    await ask({ type: "forgetPages" });
+    void showPrivacy();
   });
+  $("disagree").addEventListener("click", async () => {
+    await ask({ type: "disagree" });
+    void showPrivacy();
+  });
+  $("version").textContent = `Version ${chrome.runtime.getManifest().version}.`;
+  void showKey();
+  void showPrivacy();
 }
 
 void init();

@@ -227,6 +227,18 @@ a { color: inherit; }
 .foot .grow { flex: 1; }
 kbd { font: inherit; font-size: 11.5px; padding: 1px 6px; border-radius: 6px; background: var(--sunk); color: var(--ink-2); }
 
+/* ---------------- permission, asked once ---------------- */
+.permission { padding-bottom: 18px; overflow-y: auto; outline: none; }
+.permission h2 { margin: 16px 16px 0; font-family: var(--serif); font-size: 21px; font-weight: 500; line-height: 1.2; letter-spacing: -0.01em; }
+.permission p { margin: 10px 16px 0; font-size: 13.5px; line-height: 1.5; color: var(--ink-2); text-wrap: pretty; }
+.permission .acts { display: flex; gap: 8px; margin: 18px 16px 0; }
+.permission .acts button { height: 38px; padding: 0 16px; border-radius: 10px; font-size: 13.5px; font-weight: 500; background: var(--sunk); transition: filter 0.15s; }
+.permission .acts .allow { flex: 1; text-align: center; background: var(--ink); color: var(--raised); }
+.permission .acts button:hover { filter: brightness(0.96); }
+.permission .acts .allow:hover { filter: brightness(1.15); }
+.permission .policy { align-self: flex-start; margin: 14px 16px 0; font-size: 12.5px; color: var(--ink-3); text-decoration: underline; text-decoration-color: var(--rule-strong); text-underline-offset: 4px; }
+.permission .policy:hover { color: var(--ink); }
+
 /* ---------------- tucked away: a pill in the corner ---------------- */
 .pill { position: fixed; top: 16px; right: 16px; height: 38px; padding: 0 14px 0 13px; border-radius: 999px; display: inline-flex; align-items: center; gap: 9px; font-size: 13px; font-weight: 500; animation: panel-in 0.4s var(--ease-out) both; }
 .pill:hover { background: var(--bg); }

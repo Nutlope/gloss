@@ -31,11 +31,11 @@
 
 ## Roadmap
 
-- [ ] Put the extension in the Chrome Web Store so it installs in one click
+- [ ] Get the extension listed in the Chrome Web Store so it installs in one click (the package and listing are ready in `extension/store`)
 - [ ] Let a gloss compare two passages you pick at once
 - [ ] Move the shared-key rate limit to a store like Upstash so it holds across instances
 - A Firefox build is skipped for now: the extension is only tested on Chromium browsers (Chrome, Edge, Arc, Brave and Dia).
 
 ## Security
 
-`TOGETHER_API_KEY` stays on the server. A reader's own key lives in their browser (or in the extension's local storage), goes along only with their own requests and is never saved on the server. The extension reads a page only when you press the shortcut or click its button.
+`TOGETHER_API_KEY` stays on the server. A reader's own key lives in their browser (encrypted, in the extension), goes along only with their own requests and is never saved on the server. The extension reads a page only when you ask it to, after you have allowed it once. The [privacy policy](https://www.usegloss.io/privacy) says what is sent where.

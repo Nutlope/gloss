@@ -58,7 +58,7 @@ function where(t: ThreadPayload): string {
 
 const TASKS: Record<Exclude<Action, "ask">, string> = {
   explain:
-    "Explain what this passage means and what work it is doing at this point in the text. If it names a person, organisation, place or work, say who or what it is. If it uses archaic phrasing or a metaphor, unpack it; if it does not, do not mention it. 2 to 4 sentences.",
+    "Explain what this passage means and what work it is doing at this point in the text. Say who or what anyone or anything named in it is, and unpack any archaic phrasing or metaphor. Never remark that a passage names no one, or that it has no metaphor or archaic wording. 2 to 4 sentences.",
   define:
     "Define this as it is used here, in one or two sentences. Only if it is archaic, technical or used in an unusual sense, say so and give the plain modern equivalent. Never remark that a word is standard, common or not archaic.",
   simplify:

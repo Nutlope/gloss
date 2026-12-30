@@ -5,7 +5,10 @@
   "scripts": {
     "build": "node build.mjs",
     "watch": "node build.mjs --watch",
-    "local": "node build.mjs --local"
+    "local": "node build.mjs --local",
+    "test": "node test/run.mjs",
+    "shots": "node store/shots.mjs",
+    "tiles": "node store/tiles.mjs"
   },
   "devDependencies": {
     "@types/chrome": "^0.1.0",

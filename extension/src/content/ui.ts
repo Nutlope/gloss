@@ -160,6 +160,7 @@ export class Ui {
   unmount() {
     this.panel = this.pill = this.termCard = this.lens = this.answer = null;
     this.sections.clear();
+    this.permission?.done(false);
     this.root.replaceChildren();
     this.host.remove();
   }
@@ -177,6 +178,49 @@ export class Ui {
     if (on === this.collapsed) return;
     this.collapsed = on;
     if (this.state) this.render(this.state);
+  }
+
+  /* ---------- permission, the first time ---------- */
+
+  private permission: { card: HTMLElement; done: (yes: boolean) => void } | null = null;
+
+  /** Says what Gloss sends and where, and waits for the reader's answer. */
+  askPermission(policy: () => void): Promise<boolean> {
+    return new Promise((resolve) => {
+      const before = document.activeElement as HTMLElement | null;
+      const done = (yes: boolean) => {
+        if (!this.permission) return;
+        this.permission.card.remove();
+        this.permission = null;
+        before?.focus?.({ preventScroll: true });
+        resolve(yes);
+      };
+      // A real press only: a page must not be able to answer for the reader.
+      const press = (yes: boolean) => (e: Event) => e.isTrusted && done(yes);
+      const card = h(
+        "section",
+        { class: "card panel permission", role: "dialog", tabindex: -1, "aria-labelledby": "gloss-permission", "aria-describedby": "gloss-permission-text" },
+        h("div", { class: "head" }, h("span", { class: "brand" }, h("span", { class: "mark" }), "Gloss")),
+        h("h2", { id: "gloss-permission" }, "Can Gloss read this page?"),
+        h(
+          "div",
+          { id: "gloss-permission-text" },
+          h("p", {}, "To explain a page, Gloss sends its text to the Gloss server, and Together AI's models write the simpler version."),
+          h("p", {}, "Questions you ask go there too, and some are looked up on the web through Exa."),
+          h("p", {}, "It only happens on pages where you open Gloss. We don't keep the text or sell it.")
+        ),
+        h("div", { class: "acts" }, h("button", { class: "allow", type: "button", onclick: press(true) }, "Allow and continue"), h("button", { type: "button", onclick: press(false) }, "Not now")),
+        h("button", { class: "policy", type: "button", onclick: policy }, "Privacy policy")
+      );
+      card.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") done(false);
+        e.stopPropagation();
+      });
+      this.permission = { card, done };
+      this.root.append(card);
+      // The card and not the button: a space meant to scroll the page must not agree to anything.
+      card.focus({ preventScroll: true });
+    });
   }
 
   /* ---------- the panel ---------- */
@@ -271,6 +315,10 @@ export class Ui {
 
   private body(s: PanelState): HTMLElement {
     const body = h("div", { class: "body" });
+    if (!s.found && document.contentType === "application/pdf") {
+      body.append(h("p", { class: "empty" }, "This is a PDF, which Gloss reads on its own site. ", h("b", {}, "Open in Gloss"), " below takes you there with it."));
+      return body;
+    }
     if (!s.found) {
       body.append(
         h(

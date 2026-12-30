@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Gloss</title>
+    <style>
+      @font-face { font-family: "Gloss Serif"; font-weight: 400 500; src: url(fonts/newsreader.woff2) format("woff2"); }
+      @font-face { font-family: "Gloss Sans"; font-weight: 400 600; src: url(fonts/schibsted.woff2) format("woff2"); }
+      :root { --bg: #fcfaf6; --ink: #1d1b18; --ink-2: #4b463f; color-scheme: light; }
+      @media (prefers-color-scheme: dark) { :root { --bg: #1d1b18; --ink: #e9e3d6; --ink-2: #b6ae9e; color-scheme: dark; } }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body { width: 300px; padding: 18px 20px 20px; background: var(--bg); color: var(--ink); font: 13.5px/1.5 "Gloss Sans", ui-sans-serif, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+      h1 { font: 500 20px/1.2 "Gloss Serif", Georgia, serif; letter-spacing: -0.01em; }
+      p { margin-top: 8px; color: var(--ink-2); text-wrap: pretty; }
+    </style>
+  </head>
+  <body>
+    <h1>Gloss can't read this page</h1>
+    <p>Browsers don't let extensions into some pages, like a new tab, the settings and the extension store. Open an article and press the button there.</p>
+  </body>
+</html>

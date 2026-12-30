@@ -12,10 +12,10 @@ import { morph, prefersReduced, type Morphing } from "../../lib/morph";
 import { eventReader, findTerms, inReach, nextLevel, nextPiece, piecesFor, windowFor, windowItems, type Level, type Piece, type Primer, type SimpleEvent, type Simpler } from "../../lib/simple";
 import type { Source, StreamEvent } from "../../lib/models";
 import { findArticle, unwrapRuns, type Found, type Part } from "./content/article";
-import { freeListeners, post, postJson, problem } from "./content/api";
+import { freeListeners, gone, post, postJson, problem } from "./content/api";
 import { fontsCss, pageCss, PEN } from "./content/styles";
 import { Ui, type AnswerView, type PanelState, type PrimerView, type Trouble } from "./content/ui";
-import { getPageSettings, type Free, type PageSettings, type ToContent, type ToBackground } from "./shared";
+import type { Free, Kept, PageSettings, ToBackground, ToContent } from "./shared";
 
 /** How a part of the page shows right now. */
 type View = {
@@ -30,10 +30,7 @@ type View = {
   note?: HTMLElement;
 };
 
-type Cache = { sig: string; primer?: Primer; plain: Record<string, string>; five: Record<string, string>; t: number };
-
 const PARALLEL = 3;
-const CACHE_PAGES = 40;
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 
 function hash(s: string): string {
@@ -71,7 +68,8 @@ class Gloss {
   private href = location.href;
   /** The opening parts' words as they were found, to tell when a single-page site has put another page in their place. */
   private snap: string[] = [];
-  private settings: PageSettings | null = null;
+  /** Opening, or waiting for the reader to allow it: a second press must not start another. */
+  private opening = false;
   private found: Found | null = null;
   private level: Level = "original";
   private last: Simpler = "plain";
@@ -120,10 +118,10 @@ class Gloss {
       term: (i) => this.jumpToTerm(i),
       close: () => this.close(),
       retry: () => this.retry(),
-      options: () => send({ type: "options" }),
-      key: () => send({ type: "key" }),
+      options: () => void send({ type: "options" }),
+      key: () => void send({ type: "key" }),
       signIn: () => {
-        send({ type: "open", url: `${this.settings?.server ?? ""}/library` });
+        void send({ type: "open", path: "/library" });
         // Back on this page after signing in: the doubled free reading picks up where Gloss stopped.
         const back = () => {
           if (document.visibilityState !== "visible") return;
@@ -141,21 +139,44 @@ class Gloss {
       this.credit = { own: false, house: true, signedIn: this.credit?.signedIn ?? false, left };
       this.renderPanel();
     });
-    // A key saved in the key window: pick up where Gloss stopped, without a click.
-    chrome.storage.onChanged.addListener((changes, area) => {
-      if (area !== "local" || !("apiKey" in changes)) return;
-      // Only whether there is one now: the key itself stays with the service worker.
-      const added = Boolean(changes.apiKey.newValue);
-      void this.loadCredit();
-      if (added) this.recover();
-    });
+  }
+
+  /** A key saved in the key window: pick up where Gloss stopped, without a click. */
+  keyChanged(added: boolean) {
+    if (!this.active && !this.answerView) return;
+    void this.loadCredit();
+    if (added) this.recover();
   }
 
   private async loadCredit() {
-    try {
-      this.credit = (await chrome.runtime.sendMessage({ type: "free" } satisfies ToBackground)) as Free;
-      this.renderPanel();
-    } catch {}
+    const c = await send<Free>({ type: "free" });
+    if (!c) return;
+    this.credit = c;
+    this.renderPanel();
+  }
+
+  /* ---------------- the reader's permission ---------------- */
+
+  /**
+   * The reader's settings, once they have allowed Gloss to send the page's
+   * text. The first time ever, a card says what is sent and where, and nothing
+   * is read until they agree. Null when they would rather not.
+   */
+  private async allowed(near: Element | null): Promise<PageSettings | null> {
+    const s = await send<PageSettings>({ type: "settings" });
+    if (!s || s.agreed) return s;
+    this.theme = pageTheme(near ?? document.body);
+    this.injectStyle();
+    this.ui.mount(this.theme);
+    const yes = await this.ui.askPermission(() => void send({ type: "open", path: "/privacy" }));
+    if (!yes) {
+      this.ui.unmount();
+      this.style?.remove();
+      this.style = null;
+      return null;
+    }
+    await send({ type: "agree" });
+    return { ...s, agreed: true };
   }
 
   /** After a key arrives: whatever stopped for want of one starts again. */
@@ -179,22 +200,30 @@ class Gloss {
 
   async toggle(shortcut?: string) {
     if (shortcut !== undefined) this.shortcut = prettyKeys(shortcut);
+    if (this.opening) return;
     if (this.active && !this.samePage()) this.reset();
     if (!this.active) {
-      await this.open();
-      if (this.found) this.setLevel(this.last);
+      this.opening = true;
+      try {
+        const s = await this.allowed(null);
+        if (!s) return;
+        await this.open(s);
+      } finally {
+        this.opening = false;
+      }
+      // Closed again before it had opened: leave the page alone.
+      if (this.active && this.found) this.setLevel(this.last);
       return;
     }
     // Each press after that is one stop along the dial, as E is in Gloss: Plain English, Like I'm 5, the original.
     this.setLevel(nextLevel(this.level));
   }
 
-  private async open() {
+  private async open(settings: PageSettings) {
     if (!this.samePage()) this.reset();
-    this.settings = await getPageSettings();
     void this.loadCredit();
-    this.last = this.settings.level;
-    this.words = this.settings.words;
+    this.last = settings.level;
+    this.words = settings.words;
     if (!this.found) this.find();
     const column = this.columnRect();
     this.theme = pageTheme(this.found?.parts[Math.min(2, (this.found?.parts.length ?? 1) - 1)]?.el ?? document.body);
@@ -207,6 +236,7 @@ class Gloss {
     this.listen(true);
     if (this.found) {
       await this.loadCache();
+      if (!this.active) return;
       this.ensurePrimer();
     }
     this.renderPanel();
@@ -236,6 +266,13 @@ class Gloss {
     this.ui.unmount();
     this.style?.remove();
     this.style = null;
+  }
+
+  /** Everything of Gloss off the page, whatever was open. */
+  leave() {
+    if (this.answerView) this.closeAnswer();
+    this.close();
+    this.ui.unmount();
   }
 
   /**
@@ -331,7 +368,7 @@ class Gloss {
     this.queue = this.queue.filter((p) => p.level === l);
     if (l !== "original") {
       this.last = l;
-      void chrome.storage.local.set({ level: l });
+      void send({ type: "set", level: l });
       if (this.error?.level === l && !this.error.needKey) this.error = null;
       if (from === "original") {
         const col = this.columnRect();
@@ -345,7 +382,7 @@ class Gloss {
 
   private setWords(on: boolean) {
     this.words = on;
-    void chrome.storage.local.set({ words: on });
+    void send({ type: "set", words: on });
     this.render(false);
     this.renderPanel();
   }
@@ -773,10 +810,10 @@ class Gloss {
   }
 
   private openInGloss() {
-    const server = this.settings?.server ?? "";
     const q = new URLSearchParams({ url: location.href });
     if (this.level !== "original") q.set("simple", this.level);
-    send({ type: "open", url: `${server}/?${q}` });
+    // After the #, so the address of what the reader is reading stays out of server logs.
+    void send({ type: "open", path: `/#${q}` });
   }
 
   /* ---------------- listening to the page ---------------- */
@@ -973,10 +1010,9 @@ class Gloss {
   }
 
   /** Explain, put plainly, define or answer a question about the selected words. */
-  async ask(action: "explain" | "simplify" | "define" | "ask", quote: string, rect: DOMRect | null, node: Node | null) {
+  private ask(action: "explain" | "simplify" | "define" | "ask", quote: string, rect: DOMRect | null, node: Node | null) {
     this.ui.hideLens();
     this.answerStop?.();
-    if (!this.settings) this.settings = await getPageSettings();
     if (!this.found) this.find();
     if (!this.style) {
       this.theme = pageTheme(node instanceof Element ? node : node?.parentElement ?? document.body);
@@ -1112,53 +1148,54 @@ class Gloss {
       if (!this.active) await this.toggle();
       return;
     }
-    void this.ask("explain", quote, sel?.rect ?? null, sel?.node ?? null);
+    if (!this.active) {
+      if (this.opening) return;
+      this.opening = true;
+      try {
+        if (!(await this.allowed(sel?.node.parentElement ?? null))) return;
+      } finally {
+        this.opening = false;
+      }
+    }
+    this.ask("explain", quote, sel?.rect ?? null, sel?.node ?? null);
   }
 
   /* ---------------- remembered between visits ---------------- */
 
   private async loadCache() {
     if (!this.found || this.cacheKey) return;
-    this.cacheKey = `page:${location.origin}${location.pathname}${location.search}`;
+    this.cacheKey = location.pathname + location.search;
     this.cacheSig = hash(this.found.parts.map((p) => p.text).join("\n"));
-    try {
-      const got = (await chrome.storage.local.get(this.cacheKey))[this.cacheKey] as Cache | undefined;
-      if (got?.sig !== this.cacheSig) return;
-      this.texts = { plain: got.plain ?? {}, five: got.five ?? {} };
-      if (got.primer) {
-        this.primerData = got.primer;
-        this.primer = { status: "ready", ...got.primer };
-      }
-    } catch {}
+    const got = await send<Kept>({ type: "pageGet", path: this.cacheKey });
+    if (got?.sig !== this.cacheSig) return;
+    this.texts = { plain: got.plain ?? {}, five: got.five ?? {} };
+    if (got.primer) {
+      this.primerData = got.primer;
+      this.primer = { status: "ready", ...got.primer };
+    }
   }
 
   private saveSoon() {
     if (!this.cacheKey) return;
     clearTimeout(this.saveTimer);
-    this.saveTimer = window.setTimeout(async () => {
-      const entry: Cache = { sig: this.cacheSig, primer: this.primerData ?? undefined, plain: this.texts.plain, five: this.texts.five, t: Date.now() };
-      try {
-        const { pages = [] } = (await chrome.storage.local.get("pages")) as { pages?: string[] };
-        const list = [this.cacheKey, ...pages.filter((k) => k !== this.cacheKey)];
-        // Older pages make room first, so a full store never stops this one being kept.
-        const drop = list.splice(CACHE_PAGES);
-        if (drop.length) await chrome.storage.local.remove(drop);
-        try {
-          await chrome.storage.local.set({ [this.cacheKey]: entry, pages: list });
-        } catch {
-          // Still full: let the older half go and try once more.
-          const older = list.splice(Math.max(1, Math.ceil(list.length / 2)));
-          await chrome.storage.local.remove(older);
-          await chrome.storage.local.set({ [this.cacheKey]: entry, pages: list });
-        }
-      } catch {}
+    const path = this.cacheKey;
+    this.saveTimer = window.setTimeout(() => {
+      void send({ type: "pagePut", path, kept: { sig: this.cacheSig, primer: this.primerData ?? undefined, plain: this.texts.plain, five: this.texts.five, t: Date.now() } });
     }, 800);
   }
 }
 
-function send(msg: ToBackground) {
-  void chrome.runtime.sendMessage(msg).catch(() => {});
+/** Asks the service worker. Null when there is no answer, or no worker any more (Gloss was updated under this page). */
+async function send<T>(msg: ToBackground): Promise<T | null> {
+  try {
+    return ((await chrome.runtime.sendMessage(msg)) as T | null) ?? null;
+  } catch {
+    return null;
+  }
 }
+
+/** Said by a new copy as it starts, so one left over from before an update puts the page back and steps aside. */
+const TAKEOVER = "gloss-extension-takeover";
 
 declare global {
   interface Window {
@@ -1167,12 +1204,20 @@ declare global {
 }
 
 if (!window.__glossExtension) {
+  document.dispatchEvent(new Event(TAKEOVER));
   const gloss = new Gloss();
   window.__glossExtension = gloss;
+  document.addEventListener(TAKEOVER, function left() {
+    // The page could say this too: only a copy that really is cut off listens.
+    if (!gone()) return;
+    document.removeEventListener(TAKEOVER, left);
+    gloss.leave();
+  });
   chrome.runtime.onMessage.addListener((msg: ToContent, _sender, reply) => {
     if (msg.type === "ping") reply(true);
     else if (msg.type === "toggle") void gloss.toggle(msg.shortcut);
     else if (msg.type === "explain") void gloss.explain(msg.text);
+    else if (msg.type === "key") gloss.keyChanged(msg.added);
     return false;
   });
 }

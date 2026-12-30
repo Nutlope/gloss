@@ -2,8 +2,10 @@
   "manifest_version": 3,
   "name": "Gloss: explain any page simply",
   "short_name": "Gloss",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Rewrites the article you're reading in plain words, right on the page, and explains any line you select.",
+  "homepage_url": "https://www.usegloss.io/extension",
+  "minimum_chrome_version": "120",
   "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
   "action": {
     "default_title": "Explain this page simply",
@@ -11,8 +13,10 @@
   },
   "background": { "service_worker": "background.js" },
   "permissions": ["activeTab", "scripting", "storage", "contextMenus"],
-  "host_permissions": ["https://www.usegloss.io/*", "https://usegloss.io/*"],
-  "optional_host_permissions": ["https://*/*", "http://localhost/*", "http://127.0.0.1/*"],
+  "host_permissions": ["https://www.usegloss.io/*"],
+  "content_security_policy": {
+    "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; connect-src https://www.usegloss.io; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+  },
   "commands": {
     "_execute_action": {
       "suggested_key": { "default": "Alt+Shift+E", "mac": "Alt+Shift+E" },
@@ -26,12 +30,12 @@
   "options_ui": { "page": "options.html", "open_in_tab": true },
   "content_scripts": [
     {
-      "matches": ["https://www.usegloss.io/*", "https://usegloss.io/*"],
+      "matches": ["https://www.usegloss.io/*"],
       "js": ["site.js"],
       "run_at": "document_start"
     }
   ],
   "web_accessible_resources": [
-    { "resources": ["fonts/*.woff2"], "matches": ["<all_urls>"] }
+    { "resources": ["fonts/*.woff2"], "matches": ["<all_urls>"], "use_dynamic_url": true }
   ]
 }
