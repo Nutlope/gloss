@@ -94,7 +94,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </ClerkProvider>
         <Tooltips />
         {/* Plausible: cookieless page views, from the production site only, so previews and local runs never count. */}
-        {process.env.VERCEL_ENV === "production" && <Script defer data-domain="usegloss.io" src="https://plausible.io/js/script.js" strategy="afterInteractive" />}
+        {process.env.VERCEL_ENV === "production" && <Script defer data-domain="usegloss.io,nutlope-apps" src="https://plausible.io/js/script.js" strategy="afterInteractive" />}
       </body>
     </html>
   );
